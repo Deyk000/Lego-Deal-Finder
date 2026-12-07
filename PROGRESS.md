@@ -3,3 +3,4 @@ T00.01 verified. Local repository initialized, specification copied byte for byt
 T00.02 verified in the working tree and a clean Git index export. The ledger contains 39 tasks across all 15 phases.
 T00.03 verified. Phase 00 exit criteria met. Available and missing build tools recorded.
 T01.01 completed the initial source survey. Pazaruvaj requires prior consent. No operational integration.
+T01.02 documented official sample identity, catalogue candidates and outstanding lifecycle and image rights.
