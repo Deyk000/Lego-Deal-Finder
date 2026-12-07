@@ -1,0 +1,3 @@
+# Design record
+User approval pending. Home, Browse, Scan, Deals and Wishlist in that order. Scan opens the camera and returns to the previous destination with state preserved. Put imagery, current verified price and retailer comparisons first. Prefer compact native typography, restrained surfaces and one accent.
+Phase 03 requires three distinct directions, alternative navigation treatments and actual screenshots of representative screens before review. Verify narrow phones, both languages, text scaling and both themes. Track approved references in docs/screenshots and commit them with permanent constraints.

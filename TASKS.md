@@ -1,2 +1,116 @@
-# Brickwatch tasks
-T00.01 — Verified. Initialize local Git on main and preserve the master specification in PROJECT_SPEC.md. No dependencies. Verify repository root and byte equality against the attachment. Root and byte comparison passed. No known issue.
+# Task ledger
+Each row gives the objective, implementation scope, dependency, acceptance check, files, status, tests and remaining issues. Planned paths may change when a task starts. A dash in Tests means untested. A dash in Issues means no specific issue recorded. Phase exit criteria are binding in PROJECT_SPEC.md. Dependencies below express the default order. Record any independent work taken around a blocker.
+
+## Phase 00 — Initialization and Continuity
+
+| ID | Objective and implementation | Depends on | Acceptance criterion | Relevant files | Status | Tests | Issues |
+|---|---|---|---|---|---|---|---|
+| T00.01 | Initialize Git; preserve the specification | — | Git reports the intended root and the specification matches the attachment byte for byte | PROJECT_SPEC.md | Verified | cmp, git rev-parse | — |
+| T00.02 | Create durable documentation, acceptance criteria, phase ledger and checkpoint protocol | T00.01 | A clean checkout passes the continuity check and identifies a single recovery action | AGENTS.md, TASKS.md, HANDOFF.md | Verified | check_continuity.py in clean index export | — |
+| T00.03 | Inspect the available development tools | T00.02 | Record actual versions and missing native build or device tools | docs/research/toolchain.md | Not Started | — | — |
+
+## Phase 01 — Research and Feasibility
+
+| ID | Objective and implementation | Depends on | Acceptance criterion | Relevant files | Status | Tests | Issues |
+|---|---|---|---|---|---|---|---|
+| T01.01 | Investigate Pazaruvaj and additional Bulgarian retailers | T00.03 | Cite access terms or blockers, distinguish merchant feeds from outbound data and record retailer coverage | DATA_SOURCES.md | Not Started | — | — |
+| T01.02 | Evaluate catalogue identity, lifecycle and image rights | T01.01 | For each proposed field record an authoritative source, rights evidence or an explicit gap | DATA_SOURCES.md | Not Started | — | — |
+| T01.03 | Verify real product, price and stock retrieval | T01.02 | Trace one exact set through a permitted retailer source including currency, time, orderability and stock contradictions | docs/research/offer-sample.md | Not Started | — | — |
+| T01.04 | Evaluate mobile stack and camera options | T01.03 | Compare native build, barcode, OCR, push, operating costs and platform constraints | ARCHITECTURE.md | Not Started | — | — |
+
+## Phase 02 — Architecture and Foundation
+
+| ID | Objective and implementation | Depends on | Acceptance criterion | Relevant files | Status | Tests | Issues |
+|---|---|---|---|---|---|---|---|
+| T02.01 | Select technology stack; Establish project structure; Scaffold mobile application and backend | T01.04 | Build native shell and API from documented commands | ARCHITECTURE.md, README.md | Not Started | — | — |
+| T02.02 | Configure database; Establish migrations | T02.01 | Apply migrations twice on a clean database without data loss | ARCHITECTURE.md, README.md | Not Started | — | — |
+| T02.03 | Configure automated testing; Configure environment variables; Establish reproducible execution commands | T02.02 | Execute automated checks from a fresh checkout | ARCHITECTURE.md, README.md | Not Started | — | — |
+
+## Phase 03 — Mobile UI and UX Foundation
+
+| ID | Objective and implementation | Depends on | Acceptance criterion | Relevant files | Status | Tests | Issues |
+|---|---|---|---|---|---|---|---|
+| T03.01 | Define user journeys; Explore three visual directions; Design the five-item bottom navigation; Design Home, Browse, Deals, Wishlist and Scanner; Design Product Details; Establish typography, spacing and colour system | T02.03 | Compare three directions and navigation treatments for the core journeys | DESIGN.md, docs/screenshots/ | Not Started | — | — |
+| T03.02 | Implement representative working screens; Capture actual mobile screenshots | T03.01 | Run representative screens and inspect narrow-device screenshots in both languages and themes | DESIGN.md, docs/screenshots/ | Not Started | — | — |
+| T03.03 | Establish the user review checkpoint | T03.02 | Record approval status and reference screenshots at the review checkpoint | DESIGN.md, docs/screenshots/ | Not Started | — | — |
+
+## Phase 04 — LEGO Catalogue and Product Imagery
+
+| ID | Objective and implementation | Depends on | Acceptance criterion | Relevant files | Status | Tests | Issues |
+|---|---|---|---|---|---|---|---|
+| T04.01 | Implement canonical product model; Integrate verified LEGO catalogue sources; Import eligible active sets; Verify product metadata; Implement lifecycle verification | T03.03 | Resolve canonical variants, verified metadata and lifecycle provenance | backend/catalogue/ | Not Started | — | — |
+| T04.02 | Integrate legitimate high-quality image sources; Implement image matching and caching | T04.01 | Match authorized images to exact identities and exercise caching | backend/catalogue/ | Not Started | — | — |
+| T04.03 | Implement automatic new-product discovery; Measure catalogue coverage | T04.02 | Run discovery twice and measure eligible coverage without duplicates | backend/catalogue/ | Not Started | — | — |
+
+## Phase 05 — Retailer Integrations and Stock Verification
+
+| ID | Objective and implementation | Depends on | Acceptance criterion | Relevant files | Status | Tests | Issues |
+|---|---|---|---|---|---|---|---|
+| T05.01 | Implement retailer adapter architecture; Implement exact set-number matching; Deduplicate syndicated offers | T04.03 | Validate adapter isolation and deduplicate exact retailer/set matches | backend/retailers/ | Not Started | — | — |
+| T05.02 | Integrate Pazaruvaj where legitimate access permits; Integrate additional Bulgarian retailers; Test actual retailer offers | T05.01 | Verify legitimate Pazaruvaj access or document a concrete blocker; test additional retailers | backend/retailers/ | Not Started | — | — |
+| T05.03 | Implement direct retailer stock verification; Handle conflicting stock information; Detect expired and unavailable listings; Implement source-specific freshness policies | T05.02 | Reject contradictory, expired and stale offers using retailer-specific evidence | backend/retailers/ | Not Started | — | — |
+
+## Phase 06 — Price Tracking and Historical Data
+
+| ID | Objective and implementation | Depends on | Acceptance criterion | Relevant files | Status | Tests | Issues |
+|---|---|---|---|---|---|---|---|
+| T06.01 | Implement scheduled price collection; Store historical observations; Test source failure and retry behaviour | T05.03 | Collect dated observations repeatedly without duplicates and recover from source outages | backend/prices/ | Not Started | — | — |
+| T06.02 | Implement cheapest in-stock offer selection; Implement shipping-aware comparison; Implement automatic stale-offer exclusion; Test stock transitions | T06.01 | Exercise fallback to next eligible offer, unknown shipping and stale/stock transitions | backend/prices/ | Not Started | — | — |
+| T06.03 | Implement historical calculations | T06.02 | Validate historical median, mean and recorded low against stored observations | backend/prices/ | Not Started | — | — |
+
+## Phase 07 — Browse and Product Details
+
+| ID | Objective and implementation | Depends on | Acceptance criterion | Relevant files | Status | Tests | Issues |
+|---|---|---|---|---|---|---|---|
+| T07.01 | Connect approved UI to real data; Implement complete active catalogue browsing; Implement search, filters and sorting | T06.03 | Exercise search, sort, filters and pagination against the active catalogue | mobile/ | Not Started | — | — |
+| T07.02 | Implement product image galleries; Implement product details; Implement retailer comparisons; Implement historical charts; Implement purchase links; Verify actual mobile layouts | T07.01 | Compare real retailer offers, shipping, gallery, charts and purchase links on device | mobile/ | Not Started | — | — |
+
+## Phase 08 — Deals and Home Recommendations
+
+| ID | Objective and implementation | Depends on | Acceptance criterion | Relevant files | Status | Tests | Issues |
+|---|---|---|---|---|---|---|---|
+| T08.01 | Implement verified reference-price selection; Implement deal-scoring algorithm; Implement deal ranking; Implement automatic deal expiration; Implement the Deals destination | T07.02 | Recompute ranked deals from documented compatible reference prices and expire invalid offers | backend/discovery/, mobile/ | Not Started | — | — |
+| T08.02 | Implement Home recommendations; Implement new-release discovery; Implement preference-based suggestions; Ensure all recommendations have confirmed in-stock offers | T08.01 | Check cold-start and preference-driven Home suggestions against active offers | backend/discovery/, mobile/ | Not Started | — | — |
+
+## Phase 09 — Wishlist
+
+| ID | Objective and implementation | Depends on | Acceptance criterion | Relevant files | Status | Tests | Issues |
+|---|---|---|---|---|---|---|---|
+| T09.01 | Implement wishlist persistence; Implement save and remove actions; Implement target prices; Implement synchronization where appropriate | T08.02 | Persist saved sets and targets across restarts and synchronization | mobile/, backend/wishlist/ | Not Started | — | — |
+| T09.02 | Implement price movement information; Implement unavailable-product handling; Implement notification preferences; Implement the Wishlist destination | T09.01 | Edit preferences and show unavailable items and price movement in wishlist rows | mobile/, backend/wishlist/ | Not Started | — | — |
+
+## Phase 10 — Push Notifications
+
+| ID | Objective and implementation | Depends on | Acceptance criterion | Relevant files | Status | Tests | Issues |
+|---|---|---|---|---|---|---|---|
+| T10.01 | Configure notification infrastructure; Implement device registration; Implement alert evaluation; Implement mandatory pre-notification stock verification | T09.02 | Register a device and evaluate preferences with fresh pre-send stock evidence | backend/notifications/, mobile/ | Not Started | — | — |
+| T10.02 | Implement target-price alerts; Implement price-drop alerts; Implement recorded-low alerts; Implement optional restock alerts; Implement deduplication; Implement deep links; Test actual device delivery | T10.01 | Test target, drop, low and restock triggers, deduplication and deep links with app closed | backend/notifications/, mobile/ | Not Started | — | — |
+
+## Phase 11 — Camera and Product Recognition
+
+| ID | Objective and implementation | Depends on | Acceptance criterion | Relevant files | Status | Tests | Issues |
+|---|---|---|---|---|---|---|---|
+| T11.01 | Implement central scanner navigation action; Implement camera access; Implement barcode recognition; Implement set-number OCR; Implement gallery uploads; Implement visual recognition where feasible; Test with real LEGO packaging | T10.02 | Open live camera from center action and test gallery, OCR and barcodes on real packaging | mobile/scanner/ | Not Started | — | — |
+| T11.02 | Implement verified catalogue matching; Implement match confirmation; Implement manual fallback; Implement price comparison; Implement direct wishlist saving | T11.01 | Confirm verified matches, manual fallback, comparison and wishlist saving | mobile/scanner/ | Not Started | — | — |
+
+## Phase 12 — Settings, Localization and Reliability
+
+| ID | Objective and implementation | Depends on | Acceptance criterion | Relevant files | Status | Tests | Issues |
+|---|---|---|---|---|---|---|---|
+| T12.01 | Implement settings; Implement English and Bulgarian localization; Implement privacy controls; Implement notification management; Implement account functionality where appropriate | T11.02 | Verify settings, account, privacy and notification controls in both languages | mobile/ | Not Started | — | — |
+| T12.02 | Implement offline handling; Refine light and dark themes; Test permissions and error states | T12.01 | Exercise offline, permission and error states in light and dark themes | mobile/ | Not Started | — | — |
+
+## Phase 13 — Comprehensive Quality Assurance
+
+| ID | Objective and implementation | Depends on | Acceptance criterion | Relevant files | Status | Tests | Issues |
+|---|---|---|---|---|---|---|---|
+| T13.01 | Audit catalogue coverage; Verify retired-set exclusion; Audit product image accuracy; Compare sampled prices against actual retailer listings; Test unavailable and misleading offers; Verify stale-price exclusion; Test stock-status contradictions; Verify automatic product discovery; Test recommendation quality | T12.02 | Audit sampled product, imagery, catalogue, recommendation, availability and price evidence | docs/research/, docs/screenshots/ | Not Started | — | — |
+| T13.02 | Test wishlist persistence; Verify push notifications; Test camera recognition; Perform mobile usability testing; Perform visual regression testing; Audit security and privacy; Optimize performance; Resolve critical bugs | T13.01 | Run device workflows, visual regressions, performance and privacy audits; resolve critical defects | docs/research/, docs/screenshots/ | Not Started | — | — |
+
+## Phase 14 — Deployment and Release
+
+| ID | Objective and implementation | Depends on | Acceptance criterion | Relevant files | Status | Tests | Issues |
+|---|---|---|---|---|---|---|---|
+| T14.01 | Configure production environment; Configure scheduled backend jobs; Configure monitoring; Configure backups and recovery; Document required credentials | T13.02 | Validate authorized production jobs, monitoring, restore and secret configuration | README.md, HANDOFF.md | Not Started | — | — |
+| T14.02 | Prepare Android application build; Prepare iOS build where supported; Document installation | T14.01 | Build signed mobile artifacts on supported platforms and verify documented installation | README.md, HANDOFF.md | Not Started | — | — |
+| T14.03 | Verify production setup; Create final stable Git checkpoint | T14.02 | Check every final acceptance item and record release checkpoint and remaining external dependencies | README.md, HANDOFF.md | Not Started | — | — |

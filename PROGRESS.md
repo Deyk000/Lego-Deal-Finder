@@ -1,2 +1,3 @@
 # Progress
 T00.01 verified. Local repository initialized, specification copied byte for byte. Next task T00.02 establishes persistent records.
+T00.02 verified in the working tree and a clean Git index export. The ledger contains 39 tasks across all 15 phases.
