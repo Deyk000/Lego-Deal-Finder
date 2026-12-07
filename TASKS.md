@@ -30,7 +30,7 @@ Each row gives the objective, implementation scope, dependency, acceptance check
 
 | ID | Objective and implementation | Depends on | Acceptance criterion | Relevant files | Status | Tests | Issues |
 |---|---|---|---|---|---|---|---|
-| T03.01 | Define user journeys; Explore three visual directions; Design the five-item bottom navigation; Design Home, Browse, Deals, Wishlist and Scanner; Design Product Details; Establish typography, spacing and colour system | T02.03 | Compare three directions and navigation treatments for the core journeys | DESIGN.md, docs/screenshots/ | Not Started | — | — |
+| T03.01 | Define user journeys; Explore three visual directions; Design the five-item bottom navigation; Design Home, Browse, Deals, Wishlist and Scanner; Design Product Details; Establish typography, spacing and colour system | T02.03 | Compare three directions and navigation treatments for the core journeys | DESIGN.md, docs/screenshots/ | In Progress | — | — |
 | T03.02 | Implement representative working screens; Capture actual mobile screenshots | T03.01 | Run representative screens and inspect narrow-device screenshots in both languages and themes | DESIGN.md, docs/screenshots/ | Not Started | — | — |
 | T03.03 | Establish the user review checkpoint | T03.02 | Record approval status and reference screenshots at the review checkpoint | DESIGN.md, docs/screenshots/ | Not Started | — | — |
 

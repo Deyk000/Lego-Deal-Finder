@@ -12,3 +12,6 @@ From the repository root run python3 scripts/check_continuity.py, python3 -m uni
 
 ## External dependencies
 Authorized retailer data and image rights, reliable lifecycle evidence and source-specific stock freshness agreements remain outstanding. Pazaruvaj requires prior consent for content use. Push credentials, signing and store accounts will be needed in later phases. No credentials in Git, no deployment and no remote backup.
+
+Resumed 89d7936. Check SDK 58 Expo Go on a physical phone, revise disclaimer interpretation and exercise direct-source integration. Then build three review-only rendered directions and stop for selection.
+Direct-source research checkpoint. Next implement opt-in mobile review and verify the phone preview path.

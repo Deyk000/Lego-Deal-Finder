@@ -9,3 +9,4 @@ T01.04 verified the documented stack capabilities. Phase 01 feasibility study fi
 T02.01 partially implemented. Bundled both platforms and exercised the live HTTP API. Native binaries and device launch remain outstanding.
 T02.02 verified transactional migrations, concurrent initialization and retention of existing data. The local API migrates the database on startup.
 T02.03 verified from a clean clone. Android prebuild succeeded. Native launch stopped at missing Android SDK and adb. Phase 02 remains open at T02.01.
+Resumed from foundation-checks. Verified Ozone extraction from a real response, corrected the interpretation of generic warnings and identified the Pazaruvaj publisher authorization route.
