@@ -17,4 +17,4 @@ const styles = StyleSheet.create({
   status: { color: '#545159', fontSize: 16, marginTop: 8 },
 });
 
-registerRootComponent(process.env.EXPO_PUBLIC_DESIGN_REVIEW === '1' ? require('./review/Review').default : Brickwatch);
+registerRootComponent(process.env.EXPO_PUBLIC_DESIGN_REVIEW === '1' ? require('./review/shop/Shop').default : Brickwatch);
