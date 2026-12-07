@@ -6,3 +6,4 @@ T01.01 completed the initial source survey. Pazaruvaj requires prior consent. No
 T01.02 documented official sample identity, catalogue candidates and outstanding lifecycle and image rights.
 T01.03 verified real price retrieval for 10281 and documented why the sample cannot qualify as an actionable offer.
 T01.04 verified the documented stack capabilities. Phase 01 feasibility study finished with explicit rights, stock and device gaps.
+T02.01 partially implemented. Bundled both platforms and exercised the live HTTP API. Native binaries and device launch remain outstanding.

@@ -22,7 +22,7 @@ Each row gives the objective, implementation scope, dependency, acceptance check
 
 | ID | Objective and implementation | Depends on | Acceptance criterion | Relevant files | Status | Tests | Issues |
 |---|---|---|---|---|---|---|---|
-| T02.01 | Select technology stack; Establish project structure; Scaffold mobile application and backend | T01.04 | Build native shell and API from documented commands | ARCHITECTURE.md, README.md | Not Started | — | — |
+| T02.01 | Select technology stack; Establish project structure; Scaffold mobile application and backend | T01.04 | Build native shell and API from documented commands | ARCHITECTURE.md, README.md | Blocked | both Hermes bundles; HTTP health 200 and unknown route 404 | Native binary build and launch untested |
 | T02.02 | Configure database; Establish migrations | T02.01 | Apply migrations twice on a clean database without data loss | ARCHITECTURE.md, README.md | Not Started | — | — |
 | T02.03 | Configure automated testing; Configure environment variables; Establish reproducible execution commands | T02.02 | Execute automated checks from a fresh checkout | ARCHITECTURE.md, README.md | Not Started | — | — |
 

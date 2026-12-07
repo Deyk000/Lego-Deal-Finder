@@ -8,4 +8,8 @@ Open this directory as the repository root. Continuity verification requires Git
     git status --short --branch
     git log --oneline --decorate -5
 
-Application installation and execution commands will be recorded when the native foundation exists.
+
+## Foundation commands
+From the repository root, run `python3 -m backend.server`. Read `http://127.0.0.1:3001/health` for liveness. The loopback server is a local development entry point. Set BRICKWATCH_API_PORT to override the port.
+
+For the native shell, enter mobile and run `npm ci`. With a configured Android SDK, JDK and device, run `npm run android`. On macOS with Xcode run `npm run ios`. Use `npm run bundle` to validate Android and iOS JavaScript bundles. The initial shell displays an empty catalogue state.
