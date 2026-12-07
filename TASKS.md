@@ -13,7 +13,7 @@ Each row gives the objective, implementation scope, dependency, acceptance check
 
 | ID | Objective and implementation | Depends on | Acceptance criterion | Relevant files | Status | Tests | Issues |
 |---|---|---|---|---|---|---|---|
-| T01.01 | Investigate Pazaruvaj and additional Bulgarian retailers | T00.03 | Cite access terms or blockers, distinguish merchant feeds from outbound data and record retailer coverage | DATA_SOURCES.md | Not Started | — | — |
+| T01.01 | Investigate Pazaruvaj and additional Bulgarian retailers | T00.03 | Cite access terms or blockers, distinguish merchant feeds from outbound data and record retailer coverage | DATA_SOURCES.md | Verified | public pages, partner portal and terms read | Outbound rights unresolved |
 | T01.02 | Evaluate catalogue identity, lifecycle and image rights | T01.01 | For each proposed field record an authoritative source, rights evidence or an explicit gap | DATA_SOURCES.md | Not Started | — | — |
 | T01.03 | Verify real product, price and stock retrieval | T01.02 | Trace one exact set through a permitted retailer source including currency, time, orderability and stock contradictions | docs/research/offer-sample.md | Not Started | — | — |
 | T01.04 | Evaluate mobile stack and camera options | T01.03 | Compare native build, barcode, OCR, push, operating costs and platform constraints | ARCHITECTURE.md | Not Started | — | — |
