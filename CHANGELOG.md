@@ -4,3 +4,4 @@ Source survey covered Pazaruvaj, Ozone, Hippoland and Bricks.bg. Production reus
 Documented direct retailer pricing and stock caveat for one exact manufacturer-matched set.
 Native shell, Android/iOS bundle commands and local API health endpoint added.
 Added transactional SQLite migrations and regression checks for restart, concurrency and rollback.
+Verified a clean install, both mobile bundles, live API and migration regressions. Recorded native Android launch blocker.

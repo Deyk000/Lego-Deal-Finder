@@ -1,6 +1,6 @@
 # Architecture
 Required boundaries are a native mobile client, an API and persistent database, and scheduled workers independent of the client. Retailer adapters provide source-specific evidence. A shared eligibility policy must govern browsing, deals, wishlist prices and alert evaluation. Keep historical observations and canonical identity independent of active availability.
-Technology selection follows feasibility research in Phase 01. Production infrastructure, costs, authentication and deploy commands remain open.
+Technology selection is recorded below. Production infrastructure, costs, authentication and deploy commands remain open.
 
 ## Phase 01 stack evaluation
 Use React Native with Expo development builds for the first native client. [Expo Camera](https://docs.expo.dev/versions/latest/sdk/camera/) provides preview and barcode callbacks on Android and iOS. [Expo Notifications](https://docs.expo.dev/versions/latest/sdk/notifications/) supports device registration and receipt handling. Native notification credentials and physical-device tests are separate dependencies. Package native code for on-device printed-number OCR after validating [ML Kit Text Recognition](https://developers.google.com/ml-kit/vision/text-recognition/v2) on real boxes. Restrict matches to verified catalogue identifiers and require confirmation. Manual entry remains available.

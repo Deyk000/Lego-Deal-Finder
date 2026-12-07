@@ -22,9 +22,9 @@ Each row gives the objective, implementation scope, dependency, acceptance check
 
 | ID | Objective and implementation | Depends on | Acceptance criterion | Relevant files | Status | Tests | Issues |
 |---|---|---|---|---|---|---|---|
-| T02.01 | Select technology stack; Establish project structure; Scaffold mobile application and backend | T01.04 | Build native shell and API from documented commands | ARCHITECTURE.md, README.md | Blocked | both Hermes bundles; HTTP health 200 and unknown route 404 | Native binary build and launch untested |
+| T02.01 | Select technology stack; Establish project structure; Scaffold mobile application and backend | T01.04 | Build native shell and API from documented commands | ARCHITECTURE.md, README.md | Blocked | both Hermes bundles; HTTP health 200 and unknown route 404 | Android prebuild passed; launch blocked by missing SDK and adb; iOS host required |
 | T02.02 | Configure database; Establish migrations | T02.01 | Apply migrations twice on a clean database without data loss | ARCHITECTURE.md, README.md | Verified | concurrent migration, rerun with existing data, rollback | — |
-| T02.03 | Configure automated testing; Configure environment variables; Establish reproducible execution commands | T02.02 | Execute automated checks from a fresh checkout | ARCHITECTURE.md, README.md | Not Started | — | — |
+| T02.03 | Configure automated testing; Configure environment variables; Establish reproducible execution commands | T02.02 | Execute automated checks from a fresh checkout | ARCHITECTURE.md, README.md | Verified | clean clone: npm ci, Android and iOS bundles, HTTP 200 and 404, migrations, continuity | Native launch tracked in T02.01 |
 
 ## Phase 03 — Mobile UI and UX Foundation
 

@@ -8,3 +8,4 @@ T01.03 verified real price retrieval for 10281 and documented why the sample can
 T01.04 verified the documented stack capabilities. Phase 01 feasibility study finished with explicit rights, stock and device gaps.
 T02.01 partially implemented. Bundled both platforms and exercised the live HTTP API. Native binaries and device launch remain outstanding.
 T02.02 verified transactional migrations, concurrent initialization and retention of existing data. The local API migrates the database on startup.
+T02.03 verified from a clean clone. Android prebuild succeeded. Native launch stopped at missing Android SDK and adb. Phase 02 remains open at T02.01.
