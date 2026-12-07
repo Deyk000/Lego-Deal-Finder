@@ -1,0 +1,404 @@
+[
+  {
+    "id": "75375",
+    "name": "Millennium Falcon\u2122",
+    "theme": "Star Wars",
+    "source": "https://www.lego.com/en-us/product/millennium-falcon-75375",
+    "usStatus": "Available now",
+    "images": [
+      {
+        "role": "model",
+        "source": "https://www.lego.com/cdn/cs/set/assets/bltea91c53f2609bfa5/75375.png",
+        "file": "75375-model.jpg",
+        "sha256": "2268d4ced0ac75f7d365610692828a27e5bd102e8cc177aab36c8d2d73ce5144"
+      },
+      {
+        "role": "box",
+        "source": "https://www.lego.com/cdn/cs/set/assets/blt167789331af69956/75375_alt1.jpg",
+        "file": "75375-box.jpg",
+        "sha256": "de4cb3aa1cca9d4e27188e8a3eaf59e440c5a04827bcb32b14860edead0ec401"
+      },
+      {
+        "role": "angle",
+        "source": "https://www.lego.com/cdn/cs/set/assets/blta90f7f8bf0cee839/75375_alt2.png",
+        "file": "75375-angle.jpg",
+        "sha256": "098a0d06e345a85bd4f126b9248aa20f130f4eb5f8ad6bd1da1e13f1362a3c9b"
+      },
+      {
+        "role": "lifestyle",
+        "source": "https://www.lego.com/cdn/cs/set/assets/blt1e22e1900c6d6058/75375_alt7.jpg",
+        "file": "75375-lifestyle.jpg",
+        "sha256": "3af2fb90d046392239fa438634250f0363cdc4b5a8fe8d4c01a333fbe1eb3cc1"
+      }
+    ],
+    "observed": "2026-12-07"
+  },
+  {
+    "id": "42172",
+    "name": "McLaren P1\u2122",
+    "theme": "Technic",
+    "source": "https://www.lego.com/en-us/product/mclaren-p1-42172",
+    "usStatus": "Available now",
+    "images": [
+      {
+        "role": "model",
+        "source": "https://www.lego.com/cdn/cs/set/assets/blt519dac201a3dd4c1/42172.png",
+        "file": "42172-model.jpg",
+        "sha256": "783ea493dd130ea52aa089cec6444d10a1cd7317ebaece70a1f466a2e1a29c0b"
+      },
+      {
+        "role": "box",
+        "source": "https://www.lego.com/cdn/cs/set/assets/bltaf11a3ec76040cc5/42172_boxprod_v39_sha.jpg",
+        "file": "42172-box.jpg",
+        "sha256": "666226d5e9b6e723a1321a9d63dcadb98c68b3e734c0a26e6abce24c14533e18"
+      },
+      {
+        "role": "angle",
+        "source": "https://www.lego.com/cdn/cs/set/assets/bltbf9cfe344df7d757/42172_Left_01.png",
+        "file": "42172-angle.jpg",
+        "sha256": "77c903f1822a0d8c37b1aa9a1e263d1ffa5435cca58dbfe24aa9a3a1c4fed1a6"
+      },
+      {
+        "role": "lifestyle",
+        "source": "https://www.lego.com/cdn/cs/set/assets/bltec03a4b69b7227b9/42172_Lifestyle_Cons_02.jpg",
+        "file": "42172-lifestyle.jpg",
+        "sha256": "2ddf3940850d355ae0c239992c0fe3056508ce125a3719b5bee1d728f991a37e"
+      }
+    ],
+    "observed": "2026-12-07"
+  },
+  {
+    "id": "10311",
+    "name": "Orchid",
+    "theme": "Botanicals",
+    "source": "https://www.lego.com/en-us/product/orchid-10311",
+    "usStatus": "Available now",
+    "images": [
+      {
+        "role": "model",
+        "source": "https://www.lego.com/cdn/cs/set/assets/blt08ea230311e717b8/10311.png",
+        "file": "10311-model.jpg",
+        "sha256": "95c1a052d4fd132be8641ae89423cb2022de2a5477d6c8ac27c3dad9b2a783d8"
+      },
+      {
+        "role": "box",
+        "source": "https://www.lego.com/cdn/cs/set/assets/bltcff040178ae498a2/10311_alt1.png",
+        "file": "10311-box.jpg",
+        "sha256": "65720885791a9b83043925fb3b3c3549cb4daa2c896377098c20e7299687c101"
+      },
+      {
+        "role": "angle",
+        "source": "https://www.lego.com/cdn/cs/set/assets/blt6214495b5cdfb27a/10311_alt2.png",
+        "file": "10311-angle.jpg",
+        "sha256": "f48ff50b04dee6f04b2c7cef5697546be8eca59b298ce3d651b7b6c3d8a2a1a3"
+      },
+      {
+        "role": "lifestyle",
+        "source": "https://www.lego.com/cdn/cs/set/assets/blt08208ec72330cc08/10311_alt7.jpg",
+        "file": "10311-lifestyle.jpg",
+        "sha256": "69c6e9b23e1f64790c176526e1b4ef8b057d55e4754e7aafdc608302a2e1a6df"
+      }
+    ],
+    "observed": "2026-12-07"
+  },
+  {
+    "id": "10316",
+    "name": "THE LORD OF THE RINGS: RIVENDELL\u2122",
+    "theme": "Icons",
+    "source": "https://www.lego.com/en-us/product/the-lord-of-the-rings-rivendell-10316",
+    "usStatus": "Available now",
+    "images": [
+      {
+        "role": "model",
+        "source": "https://www.lego.com/cdn/cs/set/assets/bltec012c948c003fba/10316_alt16.png",
+        "file": "10316-model.jpg",
+        "sha256": "336de60eb30bc6c1d8459a5927952c69068bf497e16fd5f3db2c778cdf08c949"
+      },
+      {
+        "role": "box",
+        "source": "https://www.lego.com/cdn/cs/set/assets/blt4a0ae5ad16425446/10316_boxprod_v39_en-us.jpg",
+        "file": "10316-box.jpg",
+        "sha256": "ae5f5390914a8d721ff7286ed237000d47cc89a1692fa70dc076baf96ccf7744"
+      },
+      {
+        "role": "angle",
+        "source": "https://www.lego.com/cdn/cs/set/assets/bltf60debbc5b62ec15/10316_alt2.png",
+        "file": "10316-angle.jpg",
+        "sha256": "2cd6cafc239e617a699219cb6a172761e68c07cd8b1326fab03de086e05ef6e2"
+      },
+      {
+        "role": "lifestyle",
+        "source": "https://www.lego.com/cdn/cs/set/assets/blt03530bd749b1024b/10316_alt8.jpg",
+        "file": "10316-lifestyle.jpg",
+        "sha256": "554dc811f32c0c3e96222ad104a7d6e646edd62e06718b3f139973f2311f82a6"
+      }
+    ],
+    "observed": "2026-12-07"
+  },
+  {
+    "id": "10343",
+    "name": "Mini Orchid",
+    "theme": "Botanicals",
+    "source": "https://www.lego.com/en-us/product/mini-orchid-10343",
+    "usStatus": "Available now",
+    "images": [
+      {
+        "role": "model",
+        "source": "https://www.lego.com/cdn/cs/set/assets/bltade30768c791af76/10343_Prod.png",
+        "file": "10343-model.jpg",
+        "sha256": "f992f70eea7df0f375ef7a73f778f21eebe70bfe743c62ebc32bedd837460d28"
+      },
+      {
+        "role": "box",
+        "source": "https://www.lego.com/cdn/cs/set/assets/bltadec3fef81f959a0/10343_boxprod_v39.png",
+        "file": "10343-box.jpg",
+        "sha256": "a4fea9d56ba02d125cefcdabbc54707f3ef43422510a98004aca2cf040183c10"
+      },
+      {
+        "role": "angle",
+        "source": "https://www.lego.com/cdn/cs/set/assets/blt7e123fb8a4e92af4/10343_WEB_SEC01_NOBG.png",
+        "file": "10343-angle.jpg",
+        "sha256": "43ee93ceeecf2036af2ab1107d0bef934e59e364288f163dcac6d8edc4730fa9"
+      },
+      {
+        "role": "lifestyle",
+        "source": "https://www.lego.com/cdn/cs/set/assets/blt98f1d8617efa2e50/10343_Lifestyle_Envr_03.jpg",
+        "file": "10343-lifestyle.jpg",
+        "sha256": "45121b653ce092d21662409f143c4eb7656e8198af9c14e970b82e07b16c3c9a"
+      }
+    ],
+    "observed": "2026-12-07"
+  },
+  {
+    "id": "77242",
+    "name": "Ferrari SF-24 F1\u00ae Race Car",
+    "theme": "Speed Champions",
+    "source": "https://www.lego.com/en-us/product/ferrari-sf-24-f1-race-car-77242",
+    "usStatus": "Available now",
+    "images": [
+      {
+        "role": "model",
+        "source": "https://www.lego.com/cdn/cs/set/assets/blt62a0047ef561f2db/77242_Prod_en-gb.png",
+        "file": "77242-model.jpg",
+        "sha256": "362cae3c50eaedbb755c51e03202a419f7850cf76e6b46e10e2922b6b1503299"
+      },
+      {
+        "role": "box",
+        "source": "https://www.lego.com/cdn/cs/set/assets/bltad1d776465a96b21/blt856cc5127cb006e1-77242_boxprod_v29.png",
+        "file": "77242-box.jpg",
+        "sha256": "9c3370afe3c854b80cdad43b03ee560e9fedfb82289ed0aabf23ad2b7d5180d3"
+      },
+      {
+        "role": "angle",
+        "source": "https://www.lego.com/cdn/cs/set/assets/blt12550baed427768c/77242_WEB_SEC01_NOBG_en-gb.png",
+        "file": "77242-angle.jpg",
+        "sha256": "cdf54ea4d979603c5b87dc1f8868f028fb39feb1e14871687569d5a6f3e34367"
+      },
+      {
+        "role": "lifestyle",
+        "source": "https://www.lego.com/cdn/cs/set/assets/blt97a105304d1cb58b/77242_42207_Lifestyle_cons_Cross_promo_en-gb.jpg",
+        "file": "77242-lifestyle.jpg",
+        "sha256": "f07f1b0893679ef18df259c907447fc2d3c2995878e47c8f65d7318320d0ae91"
+      }
+    ],
+    "observed": "2026-12-07"
+  },
+  {
+    "id": "75439",
+    "name": "Darth Vader\u2122 Bust",
+    "theme": "Star Wars",
+    "source": "https://www.lego.com/en-us/product/darth-vader-bust-75439",
+    "usStatus": "Available now",
+    "images": [
+      {
+        "role": "model",
+        "source": "https://www.lego.com/cdn/cs/set/assets/blt2c994d0128e3499c/blt87313c8eca3ce79a-75439_Prod_en-gb.png",
+        "file": "75439-model.jpg",
+        "sha256": "70813b0eb85cc784a90e44f546c903037043267868272c932eb25783c7045a8d"
+      },
+      {
+        "role": "box",
+        "source": "https://www.lego.com/cdn/cs/set/assets/bltdbf32fc18617a494/blt87313c8eca3ce79a-75439_boxprod_v39_en-us.png",
+        "file": "75439-box.jpg",
+        "sha256": "b05072c4ff9982ffbcf61d5373e86bc6044f06d2abb9ee66e8e284c1e93f0f51"
+      },
+      {
+        "role": "angle",
+        "source": "https://www.lego.com/cdn/cs/set/assets/blt892af18a5be7c578/blt87313c8eca3ce79a-75439_WEB_SEC01_NOBG.png",
+        "file": "75439-angle.jpg",
+        "sha256": "46f6993ebe50c7a99e17d44d7a80e3e151d1033cb14d7510c6c92fcc20bea749"
+      },
+      {
+        "role": "lifestyle",
+        "source": "https://www.lego.com/cdn/cs/set/assets/blte493b91396492f4a/blt87313c8eca3ce79a-75439_Lifestyle_Cons_crop.jpg",
+        "file": "75439-lifestyle.jpg",
+        "sha256": "6c6809ea00437f0c2dfd6f1154f4686083e828b119d4d29eeb7eaec1b2317d0f"
+      }
+    ],
+    "observed": "2026-12-07"
+  },
+  {
+    "id": "42202",
+    "name": "Ducati Panigale V4 S Motorcycle",
+    "theme": "Technic",
+    "source": "https://www.lego.com/en-us/product/ducati-panigale-v4-s-motorcycle-42202",
+    "usStatus": "Sold out",
+    "images": [
+      {
+        "role": "model",
+        "source": "https://www.lego.com/cdn/cs/set/assets/blt8635b7505c107a18/42202_Prod_en-gb.png",
+        "file": "42202-model.jpg",
+        "sha256": "cc08bb5a42d97db030d0ac933bc2ab68ef2025ffa071e51862ca7b82122c2a21"
+      },
+      {
+        "role": "box",
+        "source": "https://www.lego.com/cdn/cs/set/assets/blt5f30e0d0fe65c411/42202_boxprod_v39_en-gb.png",
+        "file": "42202-box.jpg",
+        "sha256": "1b90b1e365c4708caf1fd0c3e39125d348662004669da2044b5f49e58f07807f"
+      },
+      {
+        "role": "angle",
+        "source": "https://www.lego.com/cdn/cs/set/assets/bltab96e655487a0fca/42202_WEB_SEC01_NOBG_en-gb.png",
+        "file": "42202-angle.jpg",
+        "sha256": "fd585e1c27dac29c9bb00d1fa51a7556621285a4787d94955cb2bc9a67926dd2"
+      },
+      {
+        "role": "lifestyle",
+        "source": "https://www.lego.com/cdn/cs/set/assets/blt15749dabc6026dd5/42202_Lifestyle_Cons_02_en-gb.jpg",
+        "file": "42202-lifestyle.jpg",
+        "sha256": "71a50f03305cf5cdfbf5a595e35e10e209662eb460691b0eff62ea1e6b2e0f03"
+      }
+    ],
+    "observed": "2026-12-07"
+  },
+  {
+    "id": "10334",
+    "name": "Retro Radio",
+    "theme": "Icons",
+    "source": "https://www.lego.com/en-us/product/retro-radio-10334",
+    "usStatus": "Retired Product",
+    "images": [
+      {
+        "role": "model",
+        "source": "https://www.lego.com/cdn/cs/set/assets/blt429843c3c3c643b5/10334.png",
+        "file": "10334-model.jpg",
+        "sha256": "7b4a8baa48225ed247a261695e5e8d6f88bf00ad5a86c4d0d6f97c1cfbf6ea32"
+      },
+      {
+        "role": "box",
+        "source": "https://www.lego.com/cdn/cs/set/assets/bltb29ec5252ed805d4/10334_boxprod_v39_sha.jpg",
+        "file": "10334-box.jpg",
+        "sha256": "9f7c163c4c8f9c422aacc5e2d3212dfef67ade3d7c5403145e09bf199d607c39"
+      },
+      {
+        "role": "angle",
+        "source": "https://www.lego.com/cdn/cs/set/assets/blt9c575533179437c1/10334_alt2.png",
+        "file": "10334-angle.jpg",
+        "sha256": "694d5e9a45cbfbb45ce53969cda2d19b0b75f5fce691b89aad84eefe49e547f2"
+      }
+    ],
+    "observed": "2026-12-07"
+  },
+  {
+    "id": "76425",
+    "name": "Hedwig\u2122 at 4 Privet Drive",
+    "theme": "Harry Potter",
+    "source": "https://www.lego.com/en-us/product/hedwig-at-4-privet-drive-76425",
+    "usStatus": "Sold out",
+    "images": [
+      {
+        "role": "model",
+        "source": "https://www.lego.com/cdn/cs/set/assets/blt315a66b0cda33252/76425.png",
+        "file": "76425-model.jpg",
+        "sha256": "d849fc7c0fbe1ec679c0d847f542d5fa7345a6a565f336c9549a2d8ca1f5e7e1"
+      },
+      {
+        "role": "box",
+        "source": "https://www.lego.com/cdn/cs/set/assets/blt4bb8ab76ae9269d4/76425_boxprod_v39.png",
+        "file": "76425-box.jpg",
+        "sha256": "4f2858f353c8592c9e1040c958edb174a2a18459d700228ceb6c05de5340379e"
+      },
+      {
+        "role": "angle",
+        "source": "https://www.lego.com/cdn/cs/set/assets/bltcb62ce3f2a345de1/76425_WEB_SEC01_NOBG.png",
+        "file": "76425-angle.jpg",
+        "sha256": "7378dd743e38c98173b23342f38f51b9d4d539d21dd9ab140fdda988be634950"
+      },
+      {
+        "role": "lifestyle",
+        "source": "https://www.lego.com/cdn/cs/set/assets/bltf53f57fbfdc0bb1c/76425_Lifestyle_cons.png",
+        "file": "76425-lifestyle.jpg",
+        "sha256": "73540f220884c836627da6fe754f60822166844060aafeb165b77363a8f6e1fa"
+      }
+    ],
+    "observed": "2026-12-07"
+  },
+  {
+    "id": "21349",
+    "name": "Tuxedo Cat",
+    "theme": "Ideas",
+    "source": "https://www.lego.com/en-us/product/tuxedo-cat-21349",
+    "usStatus": "Will ship by December 20, 2026",
+    "images": [
+      {
+        "role": "model",
+        "source": "https://www.lego.com/cdn/cs/set/assets/blte25a9ccc4d363ee2/21349.png",
+        "file": "21349-model.jpg",
+        "sha256": "b84dfd94c14f28eaa521d60bc11d77306155030ceb08efc6e75c0261bfbb6809"
+      },
+      {
+        "role": "box",
+        "source": "https://www.lego.com/cdn/cs/set/assets/blteeaa0fc690139b7d/21349_boxprod_v39_sha.jpg",
+        "file": "21349-box.jpg",
+        "sha256": "8a1c61cff1725bb3d6ea814897b598fc4674a515bddbc4ae41b742bcc78b126c"
+      },
+      {
+        "role": "angle",
+        "source": "https://www.lego.com/cdn/cs/set/assets/blt4f1886ea7d855d71/21349_WEB_SEC01.png",
+        "file": "21349-angle.jpg",
+        "sha256": "193d3627d0cde6bab4b2252c209b216a90819cc1a186410a123b3c97e3b6bc77"
+      },
+      {
+        "role": "lifestyle",
+        "source": "https://www.lego.com/cdn/cs/set/assets/blta3432b3af23d39bb/21349_Lifestyle_Cons_crop.jpg",
+        "file": "21349-lifestyle.jpg",
+        "sha256": "65587287e38dd83522fa2268e33750222f7ea2234be1d3847d360faa4eacaaf4"
+      }
+    ],
+    "observed": "2026-12-07"
+  },
+  {
+    "id": "21062",
+    "name": "Trevi Fountain",
+    "theme": "Architecture",
+    "source": "https://www.lego.com/en-us/product/trevi-fountain-21062",
+    "usStatus": "Temporarily out of stock",
+    "images": [
+      {
+        "role": "model",
+        "source": "https://www.lego.com/cdn/cs/set/assets/bltda5fbafc5a35fa4c/21062_Prod.png",
+        "file": "21062-model.jpg",
+        "sha256": "d3b6be44f307c0b39dbfaa27bd84c943e19d21d40e3f99f9d423c7c15c7824d6"
+      },
+      {
+        "role": "box",
+        "source": "https://www.lego.com/cdn/cs/set/assets/blt17a7e775f45137c1/21062_boxprod_v39_en-gb.png",
+        "file": "21062-box.jpg",
+        "sha256": "e4194385e11a3ab2b0019f2676f45b535b80246d6c3f2c612772fec6064f99a4"
+      },
+      {
+        "role": "angle",
+        "source": "https://www.lego.com/cdn/cs/set/assets/blt3242324009145993/21062_WEB_SEC01_NOBG.png",
+        "file": "21062-angle.jpg",
+        "sha256": "c80e091db836c9c4a77d0bcf817be027e8eba0a77c51ced72e2fbd465d39c23d"
+      },
+      {
+        "role": "lifestyle",
+        "source": "https://www.lego.com/cdn/cs/set/assets/blt04edbccfb6718a44/21062_Lifestyle_Cons_01.jpg",
+        "file": "21062-lifestyle.jpg",
+        "sha256": "d3c152d6729d6aff2bdde68667ef5ca0c79c1d64c05bf981613c81f08add5870"
+      }
+    ],
+    "observed": "2026-12-07"
+  }
+]

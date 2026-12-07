@@ -1,0 +1,2 @@
+# Private review only
+Official LEGO product photographs © the LEGO Group and respective licensors. LEGO, the LEGO logo and associated marks are trademarks of the LEGO Group. Original notices and marks remain on the images. Local resized copies and screenshots are for the owner's private, non-commercial home use. Do not publish, upload or commercially distribute. Original URLs and asset hashes are in docs/research/shop/lego-records.json.
