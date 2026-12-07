@@ -3,3 +3,4 @@ Initialized the project with a verbatim specification, phase ledger and local re
 Source survey covered Pazaruvaj, Ozone, Hippoland and Bricks.bg. Production reuse is unverified.
 Documented direct retailer pricing and stock caveat for one exact manufacturer-matched set.
 Native shell, Android/iOS bundle commands and local API health endpoint added.
+Added transactional SQLite migrations and regression checks for restart, concurrency and rollback.

@@ -6,6 +6,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 
 
+from .database import initialize_database
+
+
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if urlsplit(self.path).path == "/health":
@@ -22,6 +25,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    initialize_database()
     port = int(os.environ.get("BRICKWATCH_API_PORT", "3001"))
     with ThreadingHTTPServer(("127.0.0.1", port), Handler) as server:
         server.serve_forever()
