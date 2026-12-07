@@ -15,3 +15,5 @@ Authorized retailer data and image rights, reliable lifecycle evidence and sourc
 
 Resumed 89d7936. Check SDK 58 Expo Go on a physical phone, revise disclaimer interpretation and exercise direct-source integration. Then build three review-only rendered directions and stop for selection.
 Direct-source research checkpoint. Next implement opt-in mobile review and verify the phone preview path.
+
+Three opt-in review components are implemented in mobile/review. Exact-set licensed photography and manufacturer records are in review/images/CREDITS.md. Web render and screenshot checks are in progress. Do not select or expand a direction before user approval.

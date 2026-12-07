@@ -15,3 +15,15 @@ From the repository root, run `python3 -m backend.server`. Read `http://127.0.0.
 For the native shell, enter mobile and run `npm ci`. With a configured Android SDK, JDK and device, run `npm run android`. On macOS with Xcode run `npm run ios`. Use `npm run bundle` to validate Android and iOS JavaScript bundles. The initial shell displays an empty catalogue state.
 
 The API applies SQLite migrations at startup. Run `python3 -m backend.database` to initialize the database independently. BRICKWATCH_DB_PATH overrides var/brickwatch.sqlite3. SQL files under backend/migrations are immutable once applied. Run `python3 -m unittest discover -s tests -v` for backend checks.
+
+## Physical phone preview with Expo Go
+SDK 58 is the version in the lockfile. On the phone install Expo Go from Google Play (Android) or the App Store (iPhone). The [official release manifest](https://api.expo.dev/v2/versions) listed SDK 58 as the current Expo Go version when checked. On Android a matching official APK is available from [Expo Go downloads](https://expo.dev/go). On a physical iPhone the App Store client must support the project SDK.
+
+On this remote Linux workspace Node and npm are already installed. In a workspace terminal run:
+
+    cd /workspace/brickwatch/mobile
+    npm ci
+    npm install --no-save --package-lock=false '@expo/ngrok@^4.1.0'
+    EXPO_PUBLIC_DESIGN_REVIEW=1 npx expo start --go --tunnel --port 3031
+
+Keep Metro running and scan the terminal QR using Expo Go on Android or the system camera on iPhone. The HTTPS tunnel requires network access to ngrok and creates a shareable development endpoint. Stop with Ctrl+C. A Cloud HTTP browser preview alone cannot start Expo Go. If developing from a local checkout on the phone's Wi-Fi, omit the ngrok install and use `EXPO_PUBLIC_DESIGN_REVIEW=1 npx expo start --go --lan --port 3031`. Allow inbound TCP 3031 on the private LAN. For the original shell omit EXPO_PUBLIC_DESIGN_REVIEW. Neither route requires Android Studio, adb or an Android SDK. Device pairing and native camera permission still need verification on a phone.
