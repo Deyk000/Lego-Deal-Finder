@@ -5,3 +5,4 @@ Documented direct retailer pricing and stock caveat for one exact manufacturer-m
 Native shell, Android/iOS bundle commands and local API health endpoint added.
 Added transactional SQLite migrations and regression checks for restart, concurrency and rollback.
 Verified a clean install, both mobile bundles, live API and migration regressions. Recorded native Android launch blocker.
+Added the three opt-in design alternatives, source credits, rendered screenshots and review capture procedure. Added tests for neutral notices and exact-product contradictions.

@@ -22,6 +22,10 @@ SDK 58 is the version in the lockfile. On the phone install Expo Go from Google 
 On this remote Linux workspace Node and npm are already installed. In a workspace terminal run:
 
     cd /workspace/brickwatch/mobile
+    export npm_config_cache=/tmp/brickwatch-npm-cache
+    export __UNSAFE_EXPO_HOME_DIRECTORY=/tmp/brickwatch-expo-settings
+    mkdir -p "$__UNSAFE_EXPO_HOME_DIRECTORY"
+    chmod 700 "$__UNSAFE_EXPO_HOME_DIRECTORY"
     npm ci
     npm install --no-save --package-lock=false '@expo/ngrok@^4.1.0'
     EXPO_PUBLIC_DESIGN_REVIEW=1 npx expo start --go --tunnel --port 3031

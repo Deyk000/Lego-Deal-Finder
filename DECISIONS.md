@@ -3,3 +3,4 @@ Use a standalone local repository under /workspace/brickwatch because the worksp
 Use Expo development builds and a Python/SQLite local foundation. Camera, push and OCR still need Android and iOS hardware testing. See ARCHITECTURE.md for alternatives.
 
 Generic order-risk notices carry no negative stock weight. Apply section 10 to current, exact, online product evidence. Actual contradictions prevent confirmation until resolved. Separate rights, lifecycle and freshness checks still apply.
+No visual direction selected. Review may proceed independently of standalone device build under the user’s December 7 instruction. Keep the opt-in archive separate from production data.

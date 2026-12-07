@@ -10,3 +10,4 @@ T02.01 partially implemented. Bundled both platforms and exercised the live HTTP
 T02.02 verified transactional migrations, concurrent initialization and retention of existing data. The local API migrates the database on startup.
 T02.03 verified from a clean clone. Android prebuild succeeded. Native launch stopped at missing Android SDK and adb. Phase 02 remains open at T02.01.
 Resumed from foundation-checks. Verified Ozone extraction from a real response, corrected the interpretation of generic warnings and identified the Pazaruvaj publisher authorization route.
+T03.01 compared three rendered directions. T03.02 captured thirty viewport renders and exercised navigation, details, saving, manual recognition confirmation and scanner entry. Expo CLI served exposdk:58.0.0 without an Android SDK. T03.03 is paused for user approval. Physical phone and broader language/accessibility verification remain open.
