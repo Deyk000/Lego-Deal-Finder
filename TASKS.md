@@ -7,7 +7,7 @@ Each row gives the objective, implementation scope, dependency, acceptance check
 |---|---|---|---|---|---|---|---|
 | T00.01 | Initialize Git; preserve the specification | — | Git reports the intended root and the specification matches the attachment byte for byte | PROJECT_SPEC.md | Verified | cmp, git rev-parse | — |
 | T00.02 | Create durable documentation, acceptance criteria, phase ledger and checkpoint protocol | T00.01 | A clean checkout passes the continuity check and identifies a single recovery action | AGENTS.md, TASKS.md, HANDOFF.md | Verified | check_continuity.py in clean index export | — |
-| T00.03 | Inspect the available development tools | T00.02 | Record actual versions and missing native build or device tools | docs/research/toolchain.md | Not Started | — | — |
+| T00.03 | Inspect the available development tools | T00.02 | Record actual versions and missing native build or device tools | docs/research/toolchain.md | Verified | PATH, runtime version and SDK path checks | — |
 
 ## Phase 01 — Research and Feasibility
 
