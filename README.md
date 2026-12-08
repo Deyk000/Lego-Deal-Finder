@@ -34,3 +34,7 @@ Keep Metro running and scan the terminal QR using Expo Go on Android or the syst
 
 ## Current private design review
 [Open the fourth-direction gallery](docs/screenshots/shop/README.md). The existing assets are sufficient for offline rendering. For this personal-use asset set, use the loopback export described in the gallery or Expo Go on a trusted local LAN. Keep review exports and screenshots private. The native OCR module requires a compatible development build. Expo Go supports the permission and manual-entry paths available to its installed runtime.
+
+## Local catalogue
+Run python3 -m backend.database. To register identity from previously obtained, permitted official product HTML, run python3 -m backend.lego_registry PAGE [PAGE ...]. To record a matching historical Ozone response, run python3 -m backend.retailers.ozone_archive PAGE DIRECT_URL SET_NUMBER CAPTURE_UNIX_SECONDS. Both support --database. Keep original capture timestamps on retries. Neither command loads preview data.
+The local API serves GET /catalogue?q=TEXT&limit=40&offset=0. Prices are EUR cents. Only eligible sets appear. The identity importer leaves regional lifecycle unresolved until evidence is available.

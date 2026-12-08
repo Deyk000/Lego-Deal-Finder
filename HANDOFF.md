@@ -1,17 +1,6 @@
-# Approved design foundation
-
-Owner approved visual-review-02. Last verified T03.03. Stable checkpoint approved-design. Next refine shopping controls and begin canonical catalogue eligibility; device validation remains pending.
-
-## What is implemented
-mobile/review/shop/Shop.js owns navigation and the private English/Bulgarian light/dark review. Screens.js, Scanner.js and ui.js contain the shopping screens. Products and linked official photos are local, with hashes and provenance in docs/research/shop/lego-records.json. fixtures.js owns simulated prices, stock, targets and history. No review data was imported into the backend. The default native shell has zero bundled review assets.
-No partial work intended at this checkpoint. The screenshot gallery includes a phone-height view, a complete detail view, an empty wishlist and insufficient price history. Scanner uses a sample box in the browser. Physical operation and OCR require device checks.
-
-## Reproduce verification
-Open docs/screenshots/shop/README.md for the two-terminal, loopback-only browser capture procedure. From mobile run npm ci when dependencies are absent, then EXPO_PUBLIC_DESIGN_REVIEW=1 npm run bundle for the private Android/iOS exports. Use EXPO_PUBLIC_DESIGN_REVIEW=0 npm run bundle for the default shell. README.md documents Expo Go. Cached photos need no download.
-Run python3 -m unittest discover -s tests -v, python3 scripts/check_continuity.py and python3 -m backend.server from the root. Four tests and continuity passed. The browser interaction sweep passed in eight combinations (320/390 width, EN/BG, light/dark) including scanned-sample confirmation and scroll preservation. Both review and default platform bundles exported. No unresolved failed check in this review.
-
-## External requirements
-Nothing was published. Official photographs are limited to the owner's private, non-commercial use. A licensed image feed or distribution rights, authorized Pazaruvaj outbound access, verified retailer feeds, signing and notification credentials remain external dependencies. Native installation, hardware camera and device appearance remain unverified.
-T03.05 in progress. Extend controls in the approved components; preserve the tagged baseline.
-Shopping controls passed regression checks. Next T04.01: persistent canonical registry, provenance-bearing observations, expiry and a paged active-catalogue API. Never import preview commerce data.
-Stable catalogue-registry checkpoint: local SQL registry and paged /catalogue API verified. Next independent unit is direct retailer evidence import. Production discovery and market coverage remain incomplete.
+# Resume Brickwatch
+Owner approved the fourth direction. Tag approved-design records the decision. visual-review-02 and commit 5b29871 remain intact. Approved screenshots are under docs/screenshots/shop. AGENTS.md protects these constraints. Current stable checkpoint is catalogue-evidence. No intended uncommitted changes or remote backup.
+Phase 04 T04.01 in progress. T05.01 has independent offline archive support. Last verified design milestone T03.03; T03.05 controls tested against a private Chromium export. No new design approval needed to continue backend implementation.
+Next action: read TASKS.md, ARCHITECTURE.md, DATA_SOURCES.md and inspect git status/log. Establish trustworthy dated lifecycle input and a permitted Bulgarian online inventory source, including orderability, delivery, price conditions and source-specific expiry. Extend the independent adapters and discovery jobs. Investigate 10316 without weakening exact identity matching. Pazaruvaj needs outbound rights. No public image rights or push credentials configured.
+Run python3 -m backend.database, python3 -m backend.server and GET /catalogue. The local ignored database contains 12 official identities, 6 archived observations and zero eligible offers. Fresh clones start empty. Reproduction commands for trusted original pages in README.md. Production date-based new releases, purchase links for other stores, full catalogue sync, history UI integration, persistent wishlist and push remain pending. The mobile commerce refinements currently use isolated preview data; default client is still the shell.
+Tests: python3 -m unittest discover -s tests -v and python3 scripts/check_continuity.py. For visual regression see docs/screenshots/shop/README.md and scripts/qa/approved_shop.py. Header/navigation pixel checks and shopping interactions passed. Physical appearance, camera capture, gallery, barcode and native OCR remain unverified. Local archive replay failed exact matching for one listing and correctly withheld it.

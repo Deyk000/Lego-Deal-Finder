@@ -25,3 +25,5 @@ Use installed project dependencies. From mobile, export with the review flag and
     python3 -m http.server 3242 --bind 127.0.0.1 --directory /tmp/brickwatch-shop
 
     python3 docs/screenshots/shop/capture.py
+
+This gallery is the approved baseline at visual-review-02. Capture reruns now write to /tmp/brickwatch-shopping-captures. Run python3 scripts/qa/approved_shop.py against the same local server to compare the header and navigation pixels with the approved originals and exercise the refined controls.

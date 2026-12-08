@@ -3,7 +3,8 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 from PIL import Image, ImageDraw, ImageFont
 
-out = Path(__file__).parent
+out = Path("/tmp/brickwatch-shopping-captures")
+out.mkdir(exist_ok=True)
 screens = ('Home','Browse','Deals','Wishlist','Details','Scanner')
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path='/usr/bin/chromium', args=['--no-sandbox'])

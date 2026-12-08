@@ -15,3 +15,4 @@ T03.04 verified for the requested private rendered review on 2026-12-08. Reused 
 T03.03 verified: owner approved the fourth direction. Next refine shopping controls then proceed to T04.01.
 T03.05: verified shopping controls and pixel comparison of the approved header and five-tab navigation. Offline review has confirmed direct purchase URLs for Ozone only; extra shop actions await exact listings.
 T04.01: synced 12 official product pages twice; 12 registry entries and zero eligible offers. Live loopback API returned empty EUR catalogue and rejected out-of-range pagination. Five backend tests pass, including loss and recovery of cheapest stock, expiry and retirement.
+T05.01 partially implemented. Replayed seven real retailer responses twice. Six unique EUR observations retained with content digests; 10316 excluded for insufficient exact-match evidence. All are historical. Registry and archive data are local ignored SQLite files.
