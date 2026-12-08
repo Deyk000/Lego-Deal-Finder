@@ -117,3 +117,5 @@ Each row gives the objective, implementation scope, dependency, acceptance check
 | T14.01 | Configure production environment; Configure scheduled backend jobs; Configure monitoring; Configure backups and recovery; Document required credentials | T13.02 | Validate authorized production jobs, monitoring, restore and secret configuration | README.md, HANDOFF.md | Not Started | — | — |
 | T14.02 | Prepare Android application build; Prepare iOS build where supported; Document installation | T14.01 | Build signed mobile artifacts on supported platforms and verify documented installation | README.md, HANDOFF.md | Not Started | — | — |
 | T14.03 | Verify production setup; Create final stable Git checkpoint | T14.02 | Check every final acceptance item and record release checkpoint and remaining external dependencies | README.md, HANDOFF.md | Not Started | — | — |
+
+Recovery checkpoint: restored 7a027d3 and its tags in a separate checkout. The legacy workspace is separately backed up. T04.01 and T05.01 remain the active work.

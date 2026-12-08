@@ -19,3 +19,7 @@ T05.01 partially implemented. Replayed seven real retailer responses twice. Six 
 T00.04 prepared owner-only Git and SQLite recovery plus a separate GitHub-safe lineage. Application and approved design unchanged. No remote push.
 
 T04.01 importer subtask tested on three real US pages, including a Bulgarian URL that redirected to the US. T04.03 collection parser found 19 distinct candidates in one US page. Local sample has three identities, three observations of LEGO store/lifecycle evidence and zero Bulgarian offers. The 12/6 private database was not in the export. Ten backend tests pass and continuity validates 42 ledger tasks. The live retailer milestone requires regional lifecycle authority and permitted direct inventory. No mobile or native-device testing in this checkpoint.
+
+## 2026-12-08
+
+Restored repository history at 7a027d3 with 17 tags. The available older Node/Android application and its checks remain separate. The restored baseline passed all 10 unit tests, continuity validation and local SQLite migrations.

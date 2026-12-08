@@ -1,5 +1,7 @@
 # Resume Brickwatch
 
+2026-12-08 recovery: main and regional-lifecycle-import both resolve to 7a027d3. This separate checkout retains all 17 tags. The legacy Node/Android workspace had no common Git history and remains preserved in its own verified full bundle. Continue from this checkout on feature/comsed-live.
+
 Phase 04, T04.01 In Progress. Stable checkpoint regional-lifecycle-import on feature/regional-lifecycle, based on GitHub main c9a2651. The original 16 checkpoint tags, including approved-design and portability-backup, are intact. The approved mobile UI is at approved-design. Private media and the previous SQLite database are available only in the owner's offline backup.
 
 The regional importer, catalogue gate, collection link discovery and developer diagnostics are tested. Start with backend/lifecycle.py, migration 003, backend/discovery.py and DATA_SOURCES.md. The recovered GitHub checkout began empty. Three independently captured US records (10334, 10281, 21375) were imported locally and replayed. Zero Bulgarian lifecycle records and zero eligible offers. The previous checkpoint's 12 identities and six historical Ozone observations belong to the separate private database.
