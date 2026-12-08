@@ -1,6 +1,7 @@
 """Rate-limited public captures, limited to approved storefront origins."""
 import re
 import time
+from collections import Counter
 from datetime import timezone
 from email.utils import parsedate_to_datetime
 from urllib.error import HTTPError
@@ -24,6 +25,7 @@ class PublicCapture:
         self.block_host = block_host
         self.robots = {}
         self.last = {}
+        self.requests = Counter()
 
         class Redirect(HTTPRedirectHandler):
             def redirect_request(inner, req, fp, code, msg, headers, newurl):
@@ -38,6 +40,7 @@ class PublicCapture:
     def pace(self, host, delay=3):
         time.sleep(max(0, self.last.get(host, 0) + delay - time.monotonic()))
         self.last[host] = time.monotonic()
+        self.requests[host] += 1
 
     def check(self, url):
         if not allowed_origin(url):

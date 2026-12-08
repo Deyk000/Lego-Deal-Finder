@@ -336,7 +336,13 @@ def main():
             parser.exit(1, 'COMSED worker already owns this database\n')
         worker = Worker(args.database)
         while True:
+            previous = worker.capture.requests.copy()
+            started = time.monotonic()
             processed = worker.run_due(args.batch)
+            requests = worker.capture.requests - previous
+            if requests:
+                LOG.info('Cycle %.1fs, COMSED work %d, HTTP attempts by host %s',
+                         time.monotonic()-started,processed,dict(requests))
             if args.once:
                 return
             time.sleep(3 if processed >= min(args.batch,8) else 20)

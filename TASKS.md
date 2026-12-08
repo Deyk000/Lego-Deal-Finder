@@ -125,3 +125,5 @@ Refresh priority checkpoint: bounded due refreshes precede discovery across COMS
 Push checkpoint: event selection, opt-in, queue, freshness recheck and receipt handling implemented. Physical delivery and tap verification are pending credentials and hardware.
 
 Scanner and recovery checkpoint: exact canonical matching and production web confirmation, compare and save verified. SQLite online backup and independent restore verified. Native device testing, configured provider delivery and full-scale refresh timing remain open.
+
+Full COMSED first pass completed. Retailer refresh health is measured with backend.refresh_health. Native test preparation is next.
