@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {Image,Platform,ScrollView,TextInput,View} from 'react-native';
+import {Image,Platform,ScrollView,TextInput,View,useWindowDimensions} from 'react-native';
 import {CameraView,useCameraPermissions} from 'expo-camera';
 import * as Picker from 'expo-image-picker';
 import {requireOptionalNativeModule} from 'expo-modules-core';
@@ -12,6 +12,8 @@ export default function Scanner({close}){
   const {p,tr,open}=useShop(),cam=useRef(null),[permission,request]=useCameraPermissions();
   const [torch,setTorch]=useState(false),[manual,setManual]=useState(false),[number,enter]=useState('');
   const [matches,setMatches]=useState([]),[note,setNote]=useState(''),[photo,setPhoto]=useState(null),[failed,fail]=useState(false);
+  const {height}=useWindowDimensions();
+  const viewfinderHeight=manual||matches.length?260:Math.max(260, Math.min(560, height-315));
   const live=permission?.granted&&!failed&&!photo;
   useEffect(()=>{if(Platform.OS!=='web'&&permission?.status==='undetermined')request().catch(()=>fail(true));},[permission?.status]);
   const inspect=async uri=>{
@@ -40,8 +42,8 @@ export default function Scanner({close}){
   const gallery=async()=>{try{const result=await Picker.launchImageLibraryAsync({mediaTypes:['images']});if(!result.canceled)await inspect(result.assets[0].uri);}catch{setManual(true);}};
   return <ScrollView style={{flex:1,backgroundColor:'#171b1e'}} contentContainerStyle={{padding:18,gap:12,flexGrow:1}}>
     <View style={spread}><IconButton icon={X} color="white" label="Close scan" onPress={close}/><Label color="white" weight="600" size={18}>{tr('Scan a set','Сканирай комплект')}</Label><IconButton icon={Flashlight} color={torch?'#c3d6ff':'white'} label="Flashlight" onPress={()=>setTorch(!torch)}/></View>
-    <Label color="#d7dddf" size={13} style={{textAlign:'center'}}>{live?tr('Aim at the barcode or set number','Насочи към баркода или номера'):tr('Camera preview · sample box','Преглед на камерата · примерна кутия')}</Label>
-    <View style={{height:285,backgroundColor:'#353b3d',justifyContent:'center',alignItems:'center',overflow:'hidden',borderRadius:10}}>
+    <Label color="#d7dddf" size={13} style={{textAlign:'center'}}>{live?tr('Aim at the barcode or set number','Насочи към баркода или номера'):photo?tr('Selected photograph','Избрана снимка'):tr('Camera preview · sample box','Преглед на камерата · примерна кутия')}</Label>
+    <View style={{height:viewfinderHeight,backgroundColor:'#353b3d',justifyContent:'center',alignItems:'center',overflow:'hidden',borderRadius:10}}>
       {live?<CameraView ref={cam} style={{width:'100%',height:'100%'}} facing="back" enableTorch={torch} barcodeScannerSettings={{barcodeTypes:['ean13','ean8','upc_a','upc_e']}} onMountError={()=>fail(true)} onBarcodeScanned={matches.length?undefined:({data})=>lookup(data)}/>:
       <Image source={photo?{uri:photo}:byId('10311').photos[1]} style={{width:'84%',height:'82%',backgroundColor:'white',borderRadius:4}} resizeMode="contain"/>}
       {[0,1,2,3].map(i=><View key={i} pointerEvents="none" style={{position:'absolute',width:26,height:26,borderColor:'#d1e4ff',[i<2?'top':'bottom']:13,[i%2?'right':'left']:12,[i<2?'borderTopWidth':'borderBottomWidth']:3,[i%2?'borderRightWidth':'borderLeftWidth']:3}}/>)}

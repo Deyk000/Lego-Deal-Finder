@@ -6,7 +6,7 @@ import {Discount,Heading,IconButton,ImagePlate,Label,Money,ProductCard,Save,Spar
 import links from './listing-links.json';
 
 function SearchField({value,onChange,onOpen}){
-  const {p,tr}=useShop(),hint=tr('Search sets or set number','Търси име или номер на комплект');
+  const {p,tr}=useShop(),hint=tr('Search sets or set number','Търси по име или номер');
   const box={...row,gap:9,paddingHorizontal:13,minHeight:44,borderRadius:8,backgroundColor:p.soft};
   return onOpen?<Tap label={hint} onPress={onOpen} style={box}><Search size={18} color={p.muted}/><Label color={p.muted}>{hint}</Label></Tap>:
     <View style={box}><Search size={18} color={p.muted}/><TextInput accessibilityLabel={hint} placeholder={hint} placeholderTextColor={p.muted} style={{flex:1,minHeight:44,color:p.ink,fontSize:15}} value={value} onChangeText={onChange}/></View>;
@@ -56,7 +56,7 @@ export function Wishlist(){
   return <><Heading right={<Label color={p.muted}>{saved.length}</Label>}>{tr('Wishlist','Любими')}</Heading>
     {saved.map(id=>{const m=byId(id),on=alerts[id];return <View key={id} style={{paddingVertical:12,borderTopWidth:1,borderColor:p.line,gap:8}}>
       <View style={{...row,gap:12}}><Tap label={m.name} onPress={()=>open(m)}><ImagePlate product={m} height={86} style={{width:88}}/></Tap>
-      <View style={{flex:1,gap:4}}><Label size={12} color={p.muted}>{m.theme}</Label><Tap label={'#'+id} onPress={()=>open(m)} style={{minHeight:22}}><Label size={17} weight="600">{m.name}</Label></Tap>
+      <View style={{flex:1,gap:4}}><Label size={12} color={p.muted}>{m.theme}</Label><Tap label={'#'+id} onPress={()=>open(m)} style={{minHeight:44}}><Label size={17} weight="600">{m.name}</Label></Tap>
       {m.price!==null?<View style={{...row,gap:8,flexWrap:'wrap'}}><Money amount={m.price} size={18}/><Label size={13} color={p.down}>↓ {money(m.savings)}</Label></View>:<Label color={p.muted}>{tr('Retired · no active offer','Спрян · няма активна оферта')}</Label>}</View><Save product={m}/></View>
       <View style={{...spread,backgroundColor:p.soft,borderRadius:6,paddingHorizontal:10}}><Tap label={'Target '+id} onPress={()=>edit(m)}><Label size={14}>{tr('Target','Целева цена')}  <Label size={14} weight="600">{targets[id]!=null?money(targets[id]):tr('Set price','Добави')}</Label></Label></Tap>
       <IconButton label={'Alert '+id} icon={on?Bell:BellOff} onPress={()=>toggleAlert(id)} color={on?p.accent:p.muted}/></View></View>;})}

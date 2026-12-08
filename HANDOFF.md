@@ -12,3 +12,5 @@ T03.04 in progress: verify imagery sources and lifecycle, implement an isolated 
 T03.04: matched 12 modern sets across eight themes and inspected the 47 locally cached official photographs. Retired sample restricted to wishlist. Next implement screens and interaction matrix.
 
 Fourth direction now contains shopping, comparison and wishlist screens, localized navigation and camera-first scan. Verified seven Ozone listing/barcode references through retailer discovery. Next export, test, inspect and correct layouts. No production import or external publication.
+
+2026-12-08 resume from ab766d0: capture.py and all eight viewport folders survived in the working tree. Inspected full-screen compositions. T03.04 continues with a larger scanner viewport, narrow Bulgarian copy, state preservation and final review verification. No source or asset download required.

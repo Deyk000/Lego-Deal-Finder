@@ -29,7 +29,7 @@ function Shop(){
     </View>}
     <View style={{paddingHorizontal:18,paddingVertical:4,backgroundColor:p.tint}}><Label color={p.accent} size={11} weight="600">{tr('Private preview · sample prices and stock','Личен преглед · примерни цени и наличности')}</Label></View>
     {tabs.filter(t=>t[3]).map(([name,,,Screen])=><ScrollView key={name} testID={'page-'+name} style={{flex:1,display:tab===name&&!detail&&!scan?'flex':'none'}} contentContainerStyle={{paddingHorizontal:18,paddingTop:name==='Home'?12:0,paddingBottom:20}} keyboardShouldPersistTaps="handled"><Screen/></ScrollView>)}
-    {detail&&!scan&&<ScrollView testID="page-Detail" key={detail.id} style={{flex:1}} contentContainerStyle={{paddingHorizontal:18,paddingBottom:18}}><Details m={detail} back={()=>open(null)}/></ScrollView>}
+    {detail&&<ScrollView testID="page-Detail" key={detail.id} style={{flex:1,display:scan?'none':'flex'}} contentContainerStyle={{paddingHorizontal:18,paddingBottom:18}}><Details m={detail} back={()=>open(null)}/></ScrollView>}
     {scan?<Scanner close={()=>setScan(false)}/>:<View style={{...row,borderTopWidth:1,borderColor:p.line,paddingVertical:3,backgroundColor:p.panel}}>{tabs.map(([name,bul,Icon])=>{
       const active=tab===name,central=name==='Scan',color=active?p.accent:p.muted;
       return <Tap key={name} label={'Tab '+name} onPress={()=>go(name)} style={{flex:1,alignItems:'center',minHeight:54,gap:2}}>
