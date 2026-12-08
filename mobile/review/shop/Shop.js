@@ -56,10 +56,26 @@ function Shop(){
   const products=review?catalogue:liveProducts(items,clock);
   const active=review?products.filter(m=>m.usStatus!=='Retired Product'&&m.price!==null):products;
   const byId=id=>products.find(m=>m.id===id) || (wishlist[id] ? {...wishlist[id].product,price:null,history:[],offers:[]} : null);
+  async function recognize(numbers,barcodes,signal){
+    const base=process.env.EXPO_PUBLIC_BRICKWATCH_API_URL || (Platform.OS==='web'?'':null);
+    if(base===null)throw Error('Catalogue API unavailable');
+    const query=new URLSearchParams();
+    for(const number of numbers)query.append('number',number);
+    for(const barcode of barcodes)query.append('barcode',barcode);
+    const response=await fetch(base+'/recognize?'+query.toString(),{signal});
+    if(!response.ok)throw Error('Catalogue recognition unavailable');
+    const {items}=await response.json();
+    return liveProducts(items,Date.now(),true);
+  }
   useEffect(()=>{
-    const match=jump&&byId(jump);
-    if(match){setTab('Browse');open(match);setJump(null);}
-  },[jump,items,wishlist]);
+    if(!jump)return;
+    const controller=new AbortController();
+    recognize([jump],[],controller.signal).then(([match])=>{
+      if(match){setScan(false);setTab('Browse');open(match);}
+      setJump(null);
+    }).catch(()=>{});
+    return ()=>controller.abort();
+  },[jump]);
   async function savePush(prefs){
     if(pushBusy)return;
     setPushBusy(true);setPushError(false);
@@ -74,10 +90,10 @@ function Shop(){
   const p=night?dark:light, tr=(en,bul)=>bg?bul:en;
   const money=n=>new Intl.NumberFormat(bg?'bg-BG':'en-IE',{style:'currency',currency:'EUR'}).format(n);
   const go=t=>{setPanel('');if(t==='Scan'){setScan(true);return;}setTab(t);open(null);};
-  const snapshot=m=>({id:m.id,name:m.name,theme:m.theme,photos:m.photos,gtin:m.gtin});
-  const toggle=id=>{
+  const snapshot=m=>({id:m.id,name:m.name,theme:m.theme,photos:m.photos,gtin:m.gtin,status:m.status});
+  const toggle=(id,supplied)=>{
     if(review){setSaved(items=>items.includes(id)?items.filter(v=>v!==id):[...items,id]);return;}
-    const product=byId(id);
+    const product=byId(id)||supplied;
     if(!product)return;
     updateWishlist(entries=>{
       if(entries[id]){const next={...entries};delete next[id];return next;}
@@ -94,7 +110,7 @@ function Shop(){
     if(review){setTargets(old=>({...old,[target.id]:Number(normalized)}));setSaved(old=>old.includes(target.id)?old:[...old,target.id]);}
     else updateWishlist(entries=>({...entries,[target.id]:{...entries[target.id],product:snapshot(target),target:Number(normalized)}}));
     setPanel('');};
-  return <ShopContext.Provider value={{p,tr,money,go,open,saved,toggle,targets,alerts,toggleAlert,edit,active,byId,products,review,issue}}>
+  return <ShopContext.Provider value={{p,tr,money,go,open,saved,toggle,targets,alerts,toggleAlert,edit,active,byId,products,review,issue,recognize}}>
     <SafeAreaView style={{flex:1,backgroundColor:p.bg}}><StatusBar barStyle={night?'light-content':'dark-content'}/>
     {!scan&&<View style={{...spread,paddingHorizontal:14,minHeight:52}}>
       <View style={{...row,gap:7}}><View style={{backgroundColor:p.active,padding:5,borderRadius:6}}><Box size={18} strokeWidth={2} color={p.bg}/></View><Label size={21} weight="700">Brickwatch</Label></View>

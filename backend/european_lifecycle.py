@@ -53,7 +53,8 @@ def corroborate(official, url, catalogue, checked):
         photograph
     ):
         photograph = None
-    evidence.update(basis='european_release_and_official_sale', gtin=ean[1], release_date=str(released),
+    upc = re.search(r'\bUPC:\s*(\d{12})\b', field('Barcodes'))
+    evidence.update(basis='european_release_and_official_sale', gtin=ean[1], upc=upc[1] if upc else None, release_date=str(released),
                     brickset_url=match[0], brickset_sha256=hashlib.sha256(catalogue).hexdigest(),
                     image=photograph, image_reviewed=True, catalogue_theme=field('Theme'),
                     theme=evidence.get('theme') or field('Theme'),

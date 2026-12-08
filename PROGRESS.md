@@ -41,3 +41,5 @@ COMSED audit ran against 647 sitemap candidates. Ozone automatically discovered 
 Added a foreground refresh priority guard and public Bricks.bg product discovery. Identified a recurring COMSED campaign where no coupon is required, with dates corroborated by the product markup. Other unresolved records remain held.
 
 Push logic and mocked Expo submission passed. The native app can enroll devices and route notification taps into product details. Actual notification delivery requires EAS and hardware.
+
+Exact scanner recognition and private SQLite recovery passed. Native and web bundles built. The live scanner manual flow passed at 320 and 390 CSS px; actual camera, OCR and push delivery remain unverified. A live SQLite snapshot restored into an independent file with matching content and intact wishlist preferences, evidence and scheduling state.

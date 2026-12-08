@@ -6,7 +6,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
 
-from . import push, wishlist
+from . import push, recognition, wishlist
 from .catalogue import active_sets
 from .database import initialize_database
 
@@ -48,6 +48,13 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if urlsplit(self.path).path == "/health":
             status, body = HTTPStatus.OK, {"status": "ok"}
+        elif urlsplit(self.path).path == "/recognize":
+            try:
+                query = parse_qs(urlsplit(self.path).query,max_num_fields=24)
+                items = recognition.find(query.get('number',[]),query.get('barcode',[]))
+                status,body = HTTPStatus.OK, {'items':items}
+            except ValueError:
+                status,body = HTTPStatus.BAD_REQUEST, {'error':'invalid_identifiers'}
         elif urlsplit(self.path).path == "/catalogue":
             query = parse_qs(urlsplit(self.path).query)
             try:

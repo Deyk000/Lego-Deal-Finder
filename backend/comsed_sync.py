@@ -274,10 +274,10 @@ class Worker:
     def late(self, now):
         with closing(sqlite3.connect(self.database)) as db:
             comsed_due = db.execute("""SELECT EXISTS(SELECT 1 FROM comsed_schedule
-                WHERE result='verified in stock' AND due<=?)""",(now,)).fetchone()[0]
+                WHERE result='verified in stock' AND due<=?)""",(now-120,)).fetchone()[0]
             other_due = db.execute("""SELECT EXISTS(SELECT 1 FROM collection_state
                 WHERE (key LIKE 'ozone:https:%' OR key LIKE 'bricks:https:%')
-                AND result='in_stock' AND due<=?)""",(now,)).fetchone()[0]
+                AND result='in_stock' AND due<=?)""",(now-120,)).fetchone()[0]
         return bool(comsed_due or other_due)
 
     def run_due(self, limit=12):
@@ -285,12 +285,17 @@ class Worker:
         self.refresh_enrolled(now,'ozone','www.ozone.bg',ozone_live)
         self.refresh_enrolled(now,'bricks','bricks.bg',bricks_live)
         with closing(sqlite3.connect(self.database)) as db:
-            pending = db.execute("""SELECT url,number,lego_url,failures FROM comsed_schedule
+            pending = db.execute("""SELECT url,number,lego_url,failures,result FROM comsed_schedule
                                     WHERE due<=? AND (result='verified in stock' OR ?=0)
                                     ORDER BY CASE result WHEN 'verified in stock' THEN 0
                                         ELSE 1 END,due,rowid LIMIT ?""", (now,self.late(now),limit)).fetchall()
         processed = 0
-        for url, number, lego_url, failures in pending:
+        scouting = 0
+        for url, number, lego_url, failures, prior in pending:
+            if prior != 'verified in stock':
+                if scouting >= 8 or self.late(int(time.time())):
+                    break
+                scouting += 1
             now = int(time.time())
             if self.host_due('comsed.net') > now:
                 break
@@ -334,7 +339,7 @@ def main():
             processed = worker.run_due(args.batch)
             if args.once:
                 return
-            time.sleep(3 if processed == args.batch else 20)
+            time.sleep(3 if processed >= min(args.batch,8) else 20)
 
 
 if __name__ == '__main__':
