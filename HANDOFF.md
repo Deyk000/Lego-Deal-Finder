@@ -1,9 +1,6 @@
-# Resume at visual-review-02
+# Approved design foundation
 
-**Phase 03, fourth-direction review.** Last verified task T03.04. Current task T03.03 waits for owner approval or revisions. The checkpoint is tagged `visual-review-02`. The first three directions were reviewed and declined, and `30073bf` remains tagged `visual-review-01`. The intended working tree is clean. Git checkpoints are local.
-
-## Exact next action
-Read DESIGN.md, TASKS.md, PROGRESS.md and docs/screenshots/shop/README.md. Inspect git status -sb and git log --oneline --decorate -5. Stop at this checkpoint until the owner reviews the shopping direction. If approved, record which screenshots and constraints were approved, commit them with AGENTS.md updates and resume outstanding native validation. If revisions are requested, update the task and handoff before editing.
+Owner approved visual-review-02. Last verified T03.03. Stable checkpoint approved-design. Next refine shopping controls and begin canonical catalogue eligibility; device validation remains pending.
 
 ## What is implemented
 mobile/review/shop/Shop.js owns navigation and the private English/Bulgarian light/dark review. Screens.js, Scanner.js and ui.js contain the shopping screens. Products and linked official photos are local, with hashes and provenance in docs/research/shop/lego-records.json. fixtures.js owns simulated prices, stock, targets and history. No review data was imported into the backend. The default native shell has zero bundled review assets.
