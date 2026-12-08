@@ -10,11 +10,13 @@ export function liveProducts(items, now) {
     }));
     if (!offers.length) return [];
     const observations=item.price_history || [];
+    const deal=item.deal?.valid_until*1000>now ? item.deal : null;
     return [{
       id: item.set_number, name: item.name, theme: item.theme || 'LEGO',
       photos: item.image_url ? [{uri: item.image_url}] : [], gtin: item.gtin,
       price: offers[0].price, offers, history: observations.map(o=>o.price_eur_cents/100),
-      observationDays: observations.map(o=>o.day), savings: 0, discount: 0,
+      observationDays: observations.map(o=>o.day), savings: deal ? deal.savings_eur_cents/100 : 0, discount: deal?.discount || 0,
+      reference: deal ? deal.reference_eur_cents/100 : null, deal,
     }];
   });
 }

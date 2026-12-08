@@ -3,6 +3,8 @@ import json
 import os
 import sqlite3
 from contextlib import closing
+from datetime import datetime, timezone
+from .deals import evaluate
 from pathlib import Path
 
 
@@ -54,4 +56,7 @@ def active_sets(search='', limit=40, offset=0, database=None):
                     AND json_extract(CASE WHEN json_valid(o.evidence) THEN o.evidence END,'$.gtin')=?
                     GROUP BY day ORDER BY day
                 """, (*key, evidence['gtin']))]
+            item['deal'] = evaluate(item['offers'], item.get('price_history', []),
+                evidence.get('list_price_eur_cents') if lifecycle else None,
+                lifecycle['region'] if lifecycle else None, datetime.now(timezone.utc).date().isoformat())
         return items

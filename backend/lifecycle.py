@@ -62,8 +62,15 @@ def inspect(raw, final_url):
         elif code in ('G_BACKORDER', 'F_BACKORDER_FOR_DATE') or label in (
                 'Temporarily out of stock', 'Available now', 'Sold out'):
             lifecycle = None  # Store availability alone supplies no lifecycle assertion.
+    category = matches[0].get('brandCategory') or {}
+    theme = category.get('name') if re.fullmatch(r'/' + locale + r'/themes/[a-z0-9-]+',
+                                                  category.get('url') or '') else None
+    list_price = variant.get('listPrice') or {}
+    cents = list_price.get('centAmount')
+    list_price_eur_cents = cents if (list_price.get('currencyCode') == 'EUR' and type(cents) is int and cents>0
+                                    and locale in ('en-de','en-ie')) else None
     result = number, locale[-2:].upper(), lifecycle, code, json.dumps(
-        dict(sku=sku, label=label, flags=flags, canAddToBag=attrs.get('canAddToBag')), sort_keys=True)
+        dict(sku=sku, label=label, flags=flags, canAddToBag=attrs.get('canAddToBag'), theme=theme, list_price_eur_cents=list_price_eur_cents), sort_keys=True)
     return result, product
 
 

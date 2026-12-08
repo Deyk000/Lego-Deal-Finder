@@ -11,12 +11,19 @@ function SearchField({value,onChange,onOpen}){
     <View style={box}><Search size={18} color={p.muted}/><TextInput accessibilityLabel={hint} placeholder={hint} placeholderTextColor={p.muted} style={{flex:1,minHeight:44,color:p.ink,fontSize:15}} value={value} onChangeText={onChange}/></View>;
 }
 function More({to}){const {go,tr,p}=useShop();return <Tap label={to} onPress={()=>go(to)} style={row}><Label size={14} color={p.accent} weight="600">{tr('View all','Виж всички')}</Label><ChevronRight size={15} color={p.accent}/></Tap>;}
+const dealBasis=(m,tr)=>({
+  historical_median:tr('30-day tracked median','Медиана за 30 дни'),
+  lego_list_price_de:tr('LEGO Germany list price','Каталожна цена на LEGO Германия'),
+  lego_list_price_ie:tr('LEGO Ireland list price','Каталожна цена на LEGO Ирландия'),
+  retailer_comparison:m.deal?.comparison==='delivered'?tr('Other retailer · delivered','Друг магазин · с доставка'):tr('Other retailer · item price','Друг магазин · цена на артикула'),
+}[m.deal?.basis] || tr('Reference','Референтна'));
+const dealAmount=m=>m.deal ? m.deal.price_eur_cents/100 : m.price;
 function DealRow({m}){
   const {p,open,tr,money}=useShop();
   return <Tap label={m.name} onPress={()=>open(m)} style={{...row,paddingVertical:9,gap:12,borderTopWidth:1,borderColor:p.line}}>
     <ImagePlate product={m} height={72} style={{width:86}}/><View style={{flex:1,gap:4}}>
-    <Label weight="600" size={16}>{m.name}</Label><View style={{...row,gap:6,flexWrap:'wrap'}}><Money amount={m.price} size={17}/><Label size={13} color={p.muted} style={{textDecorationLine:'line-through'}}>{money(m.reference)}</Label></View>
-    <Label size={12} color={p.down}>{tr('Save','Спестяваш')} {money(m.savings)}</Label></View><Discount value={m.discount}/>
+    <Label weight="600" size={16}>{m.name}</Label><View style={{...row,gap:6,flexWrap:'wrap'}}><Money amount={dealAmount(m)} size={17}/><Label size={13} color={p.muted} style={{textDecorationLine:'line-through'}}>{money(m.reference)}</Label></View>
+    <Label size={12} color={p.down}>{tr('Save','Спестяваш')} {money(m.savings)}{m.deal?' · '+dealBasis(m,tr):''}</Label></View><Discount value={m.discount}/>
   </Tap>;
 }
 export function Home(){
@@ -56,8 +63,8 @@ export function Deals(){
     {options&&labels.map((label,i)=><Tap key={label} label={label} onPress={()=>{setSort(i);setOptions(false);}}><Label>{label}</Label></Tap>)}
     {ranked.map(m=><Tap key={m.id} label={m.name} onPress={()=>open(m)} style={{borderBottomWidth:1,borderColor:p.line,paddingVertical:16,gap:9}}>
       <View style={{...row,gap:12}}><ImagePlate product={m} height={89} style={{width:98}}/><View style={{flex:1,gap:5}}>
-      <Label weight="600" size={17}>{m.name}</Label><View style={{...row,flexWrap:'wrap',gap:8}}><Money amount={m.price}/><Discount value={m.discount}/></View>
-      <Label size={13} color={p.muted}>{tr('Reference','Референтна')} {money(m.reference)}</Label></View></View>
+      <Label weight="600" size={17}>{m.name}</Label><View style={{...row,flexWrap:'wrap',gap:8}}><Money amount={dealAmount(m)}/><Discount value={m.discount}/></View>
+      <Label size={13} color={p.muted}>{dealBasis(m,tr)} {money(m.reference)}</Label></View></View>
       <View style={spread}><Label color={p.down} size={14} weight="600">{tr('Save','Спестяваш')} {money(m.savings)}</Label>{m.history.length>1&&<View style={{...row,gap:6}}><Label color={p.muted} size={12}>{tr('30 days','30 дни')}</Label><Spark values={m.history}/></View>}</View>
     </Tap>)}</>;
 }

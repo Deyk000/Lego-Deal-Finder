@@ -14,6 +14,20 @@ from ..database import migrate
 from .ozone import ProductData
 
 
+BRAND = 'https://www.ozone.bg/brand-lego/'
+
+
+def discover(raw):
+    html = raw.decode('utf-8')
+    links = set()
+    for url, number in re.findall(
+        r'href="(https://www\.ozone\.bg/product/[a-z0-9-]*lego[a-z0-9-]*-(\d{4,7})/)"', html
+    ):
+        links.add((number,url))
+    pages = [int(n) for n in re.findall(r'href="' + re.escape(BRAND) + r'\?p=(\d+)"', html)]
+    return sorted(links), min(100, max(pages, default=1))
+
+
 def inspect(raw, url, number):
     html = re.sub(r'<!--.*?-->', '', raw.decode('utf-8'), flags=re.S)
     if not re.fullmatch(r'https://www\.ozone\.bg/product/[a-z\d-]+/', url):

@@ -35,13 +35,18 @@ def locations(raw):
     return (node.text for node in root.iterfind(f'{MAP_NS}url/{MAP_NS}loc') if node.text)
 
 
-def candidates(shop, official):
+def official_index(official):
     lego = {}
     for url in locations(official):
         match = re.fullmatch(r'https://www\.lego\.com/en-de/product/[a-z\d-]+-(\d{4,7})', url)
         if match:
             # Drop ambiguous retailer matches until one official canonical can be verified.
-            lego[match[1]] = url if match[1] not in lego else None
+            lego[match[1]] = url if lego.get(match[1], url) == url else None
+    return {number: url for number, url in lego.items() if url}
+
+
+def candidates(shop, official):
+    lego = official_index(official)
     groups = defaultdict(list)
     for url in locations(shop):
         path = comsed.exact_url(url)
@@ -82,6 +87,12 @@ class Worker:
     def discover(self, now):
         due, attempts = self.state('discovery')
         if due > now:
+            with closing(sqlite3.connect(self.database)) as db:
+                if db.execute('SELECT 1 FROM official_product_url LIMIT 1').fetchone() or attempts:
+                    return
+            # Existing installations can reuse known official links before the next sitemap cycle.
+            with closing(sqlite3.connect(self.database)) as db, db:
+                db.execute('INSERT OR IGNORE INTO official_product_url SELECT number,lego_url FROM comsed_schedule')
             return
         try:
             shop, _, _ = self.capture.get(SHOP_MAP, MAX_BYTES)
@@ -91,6 +102,7 @@ class Worker:
                 raise ValueError('No matching sitemap candidates')
             with closing(sqlite3.connect(self.database)) as db, db:
                 # The sitemap is a discovery source. Absence from it is not an out-of-stock assertion.
+                db.executemany('INSERT OR REPLACE INTO official_product_url VALUES (?,?)', official_index(official).items())
                 db.executemany('INSERT INTO comsed_schedule(url,number,lego_url,due) VALUES (?,?,?,?) '
                                'ON CONFLICT(url) DO UPDATE SET lego_url=excluded.lego_url',
                                ((*row, now + 60 + index // 5) for index, row in enumerate(rows)))
@@ -110,7 +122,7 @@ class Worker:
                 (number, now+14400)).fetchone()
         if latest:
             data = json.loads(latest[0])
-            if data.get('basis') == 'european_release_and_official_sale' and (data.get('image_reviewed') or data.get('image')):
+            if data.get('basis') == 'european_release_and_official_sale' and data.get('theme_source'):
                 return data['gtin']
         official, final, checked = self.capture.get(lego_url)
         result, _ = lifecycle.inspect(official, final)
@@ -162,6 +174,59 @@ class Worker:
             return db.execute("""SELECT 1 FROM listing l JOIN data_source s ON s.id=l.source_id
                                  WHERE l.url=? AND s.source_key='comsed'""", (url,)).fetchone() is not None
 
+    def discover_ozone(self, now):
+        due, failures = self.state('ozone:discovery')
+        if due > now or self.host_due('www.ozone.bg') > now:
+            return
+        page = self.state('ozone:page')[0] or 1
+        url = ozone_live.BRAND + (f'?p={page}' if page>1 else '')
+        try:
+            raw, final, _ = self.capture.get(url, 4 * 1024 * 1024)
+            if final != url:
+                raise ValueError('Ozone collection redirected')
+            links, pages = ozone_live.discover(raw)
+            if not links:
+                raise ValueError('No numbered products in Ozone collection')
+            with closing(sqlite3.connect(self.database)) as db, db:
+                db.executemany("""INSERT OR IGNORE INTO ozone_schedule(url,number,lego_url,due)
+                    SELECT ?,number,url,? FROM official_product_url WHERE number=?""",
+                    ((listing,now,number) for number,listing in links))
+            next_page = page+1 if page<pages else 1
+            self.mark('ozone:page', next_page, 0, 'next brand page')
+            self.mark('ozone:discovery', now+(120 if next_page>1 else 86400), 0, f'checked page {page}')
+            LOG.info('Ozone collection page %d: %d numbered links', page, len(links))
+        except (OSError, ValueError, UnicodeError) as error:
+            self.mark('ozone:discovery', now+backoff(failures), failures+1,str(error))
+
+    def enroll_ozone(self, now):
+        with closing(sqlite3.connect(self.database)) as db:
+            rows = db.execute("""SELECT url,number,lego_url,failures FROM ozone_schedule q WHERE due<=?
+                AND NOT EXISTS(SELECT 1 FROM listing l JOIN data_source s ON s.id=l.source_id
+                               WHERE l.url=q.url AND s.source_key='ozone')
+                ORDER BY EXISTS(SELECT 1 FROM active_offers a WHERE a.set_number=q.number) DESC,due LIMIT 4""",
+                (now,)).fetchall()
+        for url, number, lego_url, failures in rows:
+            if self.host_due('www.ozone.bg') > time.time():
+                break
+            try:
+                raw, final, checked = self.capture.get(url, 4 * 1024 * 1024)
+                if final != url or checked <= now-3600:
+                    raise ValueError('Ozone capture is stale or points to a different listing')
+                state, _, verified, proof = ozone_live.inspect(raw, url, number)
+                if verified:
+                    gtin = self.eu_proof(number, lego_url, now)
+                    if proof['gtin'] != gtin:
+                        raise ValueError('EAN mismatch')
+                    ozone_live.record(self.database, raw, url, number, checked)
+                    self.mark('ozone:'+url, max(now+300, checked+2400), 0, state)
+                    LOG.info('Ozone discovered %s %s', number, state)
+                due, failures, result = now+14400, 0, state
+            except (OSError, ValueError, KeyError, TypeError) as error:
+                due, failures, result = now+backoff(failures), failures+1,str(error)
+            with closing(sqlite3.connect(self.database)) as db, db:
+                db.execute('UPDATE ozone_schedule SET due=?,failures=?,result=? WHERE url=?',
+                           (due,failures,result[:250],url))
+
     def refresh_ozone(self, now):
         with closing(sqlite3.connect(self.database)) as db:
             listings = db.execute("""SELECT l.url,l.set_number FROM listing l JOIN data_source s ON s.id=l.source_id
@@ -186,8 +251,10 @@ class Worker:
 
     def run_due(self, limit=12):
         now = int(time.time())
-        self.refresh_ozone(now)
         self.discover(now)
+        self.refresh_ozone(now)
+        self.discover_ozone(now)
+        self.enroll_ozone(now)
         with closing(sqlite3.connect(self.database)) as db:
             pending = db.execute("""SELECT url,number,lego_url,failures FROM comsed_schedule
                                     WHERE due<=? ORDER BY CASE result WHEN 'verified in stock' THEN 0
