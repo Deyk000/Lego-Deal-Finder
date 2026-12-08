@@ -119,3 +119,5 @@ Each row gives the objective, implementation scope, dependency, acceptance check
 | T14.03 | Verify production setup; Create final stable Git checkpoint | T14.02 | Check every final acceptance item and record release checkpoint and remaining external dependencies | README.md, HANDOFF.md | Not Started | — | — |
 
 Recovery checkpoint: restored 7a027d3 and its tags in a separate checkout. The legacy workspace is separately backed up. T04.01 and T05.01 remain the active work.
+
+Refresh priority checkpoint: bounded due refreshes precede discovery across COMSED, Ozone and Bricks.bg. Keep measuring due lag and candidate dispositions. Push and scanner verification follow.

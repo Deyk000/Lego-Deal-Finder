@@ -198,46 +198,68 @@ class Worker:
         except (OSError, ValueError, UnicodeError) as error:
             self.mark('ozone:discovery', now+backoff(failures), failures+1,str(error))
 
-    def enroll_ozone(self, now):
+    def discover_bricks(self, now):
+        due, failures = self.state('bricks:discovery')
+        if due > now or self.host_due('bricks.bg') > now:
+            return
+        try:
+            raw, final, _ = self.capture.get('https://bricks.bg/')
+            if final.rstrip('/') != 'https://bricks.bg':
+                raise ValueError('Bricks.bg collection redirected')
+            links = bricks_live.discover(raw)
+            if not links:
+                raise ValueError('No numbered Bricks.bg products')
+            with closing(sqlite3.connect(self.database)) as db, db:
+                db.executemany("""INSERT OR IGNORE INTO bricks_schedule(url,number,lego_url,due)
+                    SELECT ?,number,url,? FROM official_product_url WHERE number=?""",
+                    ((url,now,number) for number,url in links))
+            self.mark('bricks:discovery', now+21600, 0, f'{len(links)} numbered links')
+        except (OSError,ValueError) as error:
+            self.mark('bricks:discovery',now+backoff(failures),failures+1,str(error))
+
+    def enroll(self, now, source, host, adapter):
         with closing(sqlite3.connect(self.database)) as db:
-            rows = db.execute("""SELECT url,number,lego_url,failures FROM ozone_schedule q WHERE due<=?
+            rows = db.execute(f"""SELECT url,number,lego_url,failures FROM {source}_schedule q WHERE due<=?
                 AND NOT EXISTS(SELECT 1 FROM listing l JOIN data_source s ON s.id=l.source_id
-                               WHERE l.url=q.url AND s.source_key='ozone')
+                               WHERE l.url=q.url AND s.source_key=?)
                 ORDER BY EXISTS(SELECT 1 FROM active_offers a WHERE a.set_number=q.number) DESC,due LIMIT 4""",
-                (now,)).fetchall()
+                (now,source)).fetchall()
         for url, number, lego_url, failures in rows:
-            if self.host_due('www.ozone.bg') > time.time():
+            if self.host_due(host) > time.time():
                 break
             try:
                 raw, final, checked = self.capture.get(url, 4 * 1024 * 1024)
                 if final != url or checked <= now-3600:
                     raise ValueError('Ozone capture is stale or points to a different listing')
-                state, _, verified, proof = ozone_live.inspect(raw, url, number)
+                state, _, verified, proof = adapter.inspect(raw, url, number)
                 if verified:
                     gtin = self.eu_proof(number, lego_url, now)
                     if proof['gtin'] != gtin:
                         raise ValueError('EAN mismatch')
-                    ozone_live.record(self.database, raw, url, number, checked)
-                    self.mark('ozone:'+url, max(now+300, checked+2400), 0, state)
-                    LOG.info('Ozone discovered %s %s', number, state)
+                    adapter.record(self.database, raw, url, number, checked)
+                    self.mark(source+':'+url, max(now+300, checked+2400), 0, state)
+                    LOG.info('%s discovered %s %s', source, number, state)
                 due, failures, result = now+14400, 0, state
             except (OSError, ValueError, KeyError, TypeError) as error:
                 due, failures, result = now+backoff(failures), failures+1,str(error)
             with closing(sqlite3.connect(self.database)) as db, db:
-                db.execute('UPDATE ozone_schedule SET due=?,failures=?,result=? WHERE url=?',
+                db.execute(f'UPDATE {source}_schedule SET due=?,failures=?,result=? WHERE url=?',
                            (due,failures,result[:250],url))
 
     def refresh_enrolled(self, now, source, host, adapter):
         with closing(sqlite3.connect(self.database)) as db:
             listings = db.execute("""SELECT l.url,l.set_number FROM listing l JOIN data_source s ON s.id=l.source_id
-                                   WHERE s.source_key=? AND s.enabled=1""", (source,)).fetchall()
+                                   WHERE s.source_key=? AND s.enabled=1
+                                   ORDER BY coalesce((SELECT due FROM collection_state WHERE key=s.source_key||':'||l.url),0)""", (source,)).fetchall()
+        processed = 0
         for url, number in listings:
             if self.host_due(host) > now:
                 break
             key = source+':' + url
             due, failures = self.state(key)
-            if due > now:
-                continue
+            if due > now or processed >= 8:
+                break
+            processed += 1
             try:
                 raw, final, checked = self.capture.get(url, 4 * 1024 * 1024)
                 if final != url or checked <= now-3600:
@@ -249,17 +271,24 @@ class Worker:
                 self.mark(key, now+backoff(failures), failures+1, str(error))
                 LOG.warning('%s %s deferred: %s', source, number, error)
 
+    def late(self, now):
+        with closing(sqlite3.connect(self.database)) as db:
+            comsed_due = db.execute("""SELECT EXISTS(SELECT 1 FROM comsed_schedule
+                WHERE result='verified in stock' AND due<=?)""",(now,)).fetchone()[0]
+            other_due = db.execute("""SELECT EXISTS(SELECT 1 FROM collection_state
+                WHERE (key LIKE 'ozone:https:%' OR key LIKE 'bricks:https:%')
+                AND result='in_stock' AND due<=?)""",(now,)).fetchone()[0]
+        return bool(comsed_due or other_due)
+
     def run_due(self, limit=12):
         now = int(time.time())
-        self.discover(now)
         self.refresh_enrolled(now,'ozone','www.ozone.bg',ozone_live)
         self.refresh_enrolled(now,'bricks','bricks.bg',bricks_live)
-        self.discover_ozone(now)
-        self.enroll_ozone(now)
         with closing(sqlite3.connect(self.database)) as db:
             pending = db.execute("""SELECT url,number,lego_url,failures FROM comsed_schedule
-                                    WHERE due<=? ORDER BY CASE result WHEN 'verified in stock' THEN 0
-                                        ELSE 1 END,due,rowid LIMIT ?""", (now,limit)).fetchall()
+                                    WHERE due<=? AND (result='verified in stock' OR ?=0)
+                                    ORDER BY CASE result WHEN 'verified in stock' THEN 0
+                                        ELSE 1 END,due,rowid LIMIT ?""", (now,self.late(now),limit)).fetchall()
         processed = 0
         for url, number, lego_url, failures in pending:
             now = int(time.time())
@@ -276,6 +305,14 @@ class Worker:
                            (due, failures, checked, result[:250], url))
             LOG.info('%s %s', number, result)
             processed += 1
+        now = int(time.time())
+        if not self.late(now):
+            self.discover(now)
+            self.discover_ozone(now)
+            self.discover_bricks(now)
+            self.enroll(now,'ozone','www.ozone.bg',ozone_live)
+            if not self.late(int(time.time())):
+                self.enroll(now,'bricks','bricks.bg',bricks_live)
         return processed
 
 

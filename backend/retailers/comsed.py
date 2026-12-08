@@ -141,8 +141,21 @@ def recurring_review(raw):
         simple_item = not any(option.strip() for option in options)
         delivery = re.search(r'<a href="https://comsed\.net/(?:доставка|%D0%B4%D0%BE%D1%81%D1%82%D0%B0%D0%B2%D0%BA%D0%B0)"', html)
         return bool(no_promo and simple_item and delivery)
-    return bool(courier and re.fullmatch(r'Коледен каталог "[^"]+"\. '
-                 r'Важи в магазините и онлайн до изчерпване на наличните количества\.', promo))
+    if courier and re.fullmatch(r'Коледен каталог "[^"]+"\. '
+            r'Важи в магазините и онлайн до изчерпване на наличните количества\.', promo):
+        return True
+    # The published campaign sets an automatic price. It excludes stacking coupons,
+    # but does not require one. A cart control and the ordinary delivery terms still apply.
+    campaign = re.fullmatch(r'Предложението е валидно от (\d{2})\.(\d{2}) до (\d{2})\.(\d{2})\.(\d{4})г\. '
+        r'или до изчерпване на наличните количества\. Отстъпката не се комбинира с други промоции, талони и карти за намаление!', promo)
+    if not campaign or not re.search(r'<a href="https://comsed\.net/(?:доставка|%D0%B4%D0%BE%D1%81%D1%82%D0%B0%D0%B2%D0%BA%D0%B0)"', html):
+        return False
+    start_day,start_month,end_day,end_month,end_year = map(int,campaign.groups())
+    end = date(end_year,end_month,end_day)
+    start = date(end_year - int((start_month,start_day)>(end_month,end_day)),start_month,start_day)
+    return (start <= datetime.now(ZoneInfo('Europe/Sofia')).date() <= end and
+            f'itemprop="priceValidUntil" content="{end.isoformat()}"' in html)
+
 
 
 def record_bytes(database, raw, url, number, checked, *, reviewed=False):

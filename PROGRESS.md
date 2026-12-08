@@ -37,3 +37,5 @@ The scheduler surpassed 20 eligible COMSED sets across multiple themes. Ozone pa
 Added repeatable COMSED candidate accounting with separate categories for untouched, attempted, explicit retirement or stock exclusion, identity mismatch, expired evidence and unresolved orderability. The discovery queue was still running. Unknown categories do not imply retirement or no stock.
 
 COMSED audit ran against 647 sitemap candidates. Ozone automatically discovered and enrolled additional live products. Bricks.bg supplied three verified comparisons; Hippoland and eMAG remained excluded. The Deals and Wishlist flows passed at 320 and 390 CSS px, including removal of an unavailable set from the live catalogue while its wishlist record and alert preference survived reload.
+
+Added a foreground refresh priority guard and public Bricks.bg product discovery. Identified a recurring COMSED campaign where no coupon is required, with dates corroborated by the product markup. Other unresolved records remain held.

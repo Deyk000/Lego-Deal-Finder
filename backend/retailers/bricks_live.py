@@ -8,6 +8,16 @@ from html import unescape
 from .observations import save
 
 
+def discover(raw):
+    links = set()
+    for url in re.findall(r'href="(https://bricks\.bg/[\w-]+/[\w-]+\.html)"',raw.decode('utf-8')):
+        slug = url.rsplit('/',1)[1]
+        numbers = re.findall(r'(?:^|(?<=-))(\d{4,7})(?=-|\.html)',slug.split('-',1)[-1])
+        if 'lego' in slug and len(numbers)==1:
+            links.add((numbers[0],url))
+    return sorted(links)
+
+
 def inspect(raw, url, number):
     html=raw.decode('utf-8')
     if not re.fullmatch(r'https://bricks\.bg/[\w-]+/[\w-]+\.html',url):
