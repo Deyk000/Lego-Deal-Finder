@@ -31,3 +31,6 @@ On this remote Linux workspace Node and npm are already installed. In a workspac
     EXPO_PUBLIC_DESIGN_REVIEW=1 npx expo start --go --tunnel --port 3031
 
 Keep Metro running and scan the terminal QR using Expo Go on Android or the system camera on iPhone. The HTTPS tunnel requires network access to ngrok and creates a shareable development endpoint. Stop with Ctrl+C. A Cloud HTTP browser preview alone cannot start Expo Go. If developing from a local checkout on the phone's Wi-Fi, omit the ngrok install and use `EXPO_PUBLIC_DESIGN_REVIEW=1 npx expo start --go --lan --port 3031`. Allow inbound TCP 3031 on the private LAN. For the original shell omit EXPO_PUBLIC_DESIGN_REVIEW. Neither route requires Android Studio, adb or an Android SDK. Device pairing and native camera permission still need verification on a phone.
+
+## Current private design review
+[Open the fourth-direction gallery](docs/screenshots/shop/README.md). The existing assets are sufficient for offline rendering. For this personal-use asset set, use the loopback export described in the gallery or Expo Go on a trusted local LAN. Keep review exports and screenshots private. The native OCR module requires a compatible development build. Expo Go supports the permission and manual-entry paths available to its installed runtime.

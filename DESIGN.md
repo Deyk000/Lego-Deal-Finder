@@ -16,3 +16,11 @@ Home uses historical references to test suggested-set composition. Browse keeps 
 All three have 44-point or larger primary controls and contained photographs. Screenshots cover 360 and 390 logical pixels by 820. Rendered with Chromium from Expo's React Native Web output. Native phone, Bulgarian strings, text scaling and theme switching remain to verify after direction selection. All alternatives are provisional. Stop here for user selection.
 
 Review outcome: Folio, Lightbox and Index reviewed and declined. Fourth direction must support shopping and price decisions with exact official assembled-model photographs, box and gallery, neutral light/dark palettes, modern sans typography, compact collections, comparison prices and tracking actions. Keep central Scan, no direction picker. Review-only price, stock and history fixtures must be visible as such in every capture.
+
+## Fourth direction — shopping and price tracking
+
+Home opens with a search affordance and a horizontal collection sized for two suggested sets. A short list of price drops puts current price, reference and savings together. Browse uses a searchable two-column grid with theme selection and price ordering. Deals ranks the sample by percentage saved and includes a 30-day sparkline where observations exist. Wishlist puts target editing and alerts beside each saved model and keeps the retired sample visible.
+
+Use system sans-serif, near-white or charcoal surfaces, a blue interaction accent and green for savings. Official assembled-model photographs sit on white image plates in both appearances. Detail galleries show the matching package, other angles and lifestyle images where available. Prioritize the lowest eligible item price and comparisons, then history. Show known delivery, total and unknown shipping separately. Camera entry remains centered with the previous destination kept mounted underneath.
+
+This direction replaces the experimental selector in the opt-in review. Product photos and names are real. Historical observations, stock and prices in the review are fixtures. The screenshot matrix covers 320 and 390 logical pixels in both languages and appearances. Physical-device and accessibility-scale validation remain pending. The next design decision belongs to the owner. [Review gallery](docs/screenshots/shop/README.md)
