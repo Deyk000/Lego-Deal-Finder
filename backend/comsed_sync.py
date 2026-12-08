@@ -1,0 +1,206 @@
+"""Standalone COMSED synchronizer. Run separately from the API and mobile app."""
+import argparse
+import fcntl
+import hashlib
+import json
+import logging
+import os
+import re
+import sqlite3
+import time
+from collections import defaultdict
+from contextlib import closing
+from itertools import zip_longest
+from pathlib import Path
+from urllib.error import HTTPError
+from xml.etree import ElementTree
+
+from . import european_lifecycle, lego_registry, lifecycle
+from .database import migrate
+from .public_capture import MAX_BYTES, PublicCapture
+from .retailers import comsed
+
+SHOP_MAP = 'https://comsed.net/sitemap_products.xml'
+LEGO_MAP = 'https://www.lego.com/sitemap-productPage-en-DE0.xml'
+MAP_NS = '{http://www.sitemaps.org/schemas/sitemap/0.9}'
+LOG = logging.getLogger(__name__)
+
+
+def locations(raw):
+    if b'<!DOCTYPE' in raw.upper():
+        raise ValueError('Unexpected sitemap DOCTYPE')
+    root = ElementTree.fromstring(raw)
+    if root.tag != MAP_NS + 'urlset':
+        raise ValueError('Expected a product sitemap')
+    return (node.text for node in root.iterfind(f'{MAP_NS}url/{MAP_NS}loc') if node.text)
+
+
+def candidates(shop, official):
+    lego = {}
+    for url in locations(official):
+        match = re.fullmatch(r'https://www\.lego\.com/en-de/product/[a-z\d-]+-(\d{4,7})', url)
+        if match:
+            # Drop ambiguous retailer matches until one official canonical can be verified.
+            lego[match[1]] = url if match[1] not in lego else None
+    groups = defaultdict(list)
+    for url in locations(shop):
+        path = comsed.exact_url(url)
+        match = comsed.LISTING.fullmatch(path)
+        if match and (product := lego.get(match[1])):
+            theme = path.split('-', 2)[1]
+            groups[theme].append((comsed.ORIGIN + path, match[1], product))
+    for group in groups.values():
+        group.sort(key=lambda item: int(item[1]), reverse=True)
+    return list(dict.fromkeys(row for group in zip_longest(*groups.values()) for row in group if row))
+
+
+def backoff(failures):
+    return min(1800, 120 * 2 ** min(failures, 4))
+
+
+class Worker:
+    def __init__(self, database, capture=None):
+        self.database = database
+        migrate(database)
+        self.capture = capture or PublicCapture(self.host_due, self.pause_host)
+
+    def state(self, key):
+        with closing(sqlite3.connect(self.database)) as db:
+            return db.execute('SELECT due,failures FROM collection_state WHERE key=?', (key,)).fetchone() or (0, 0)
+
+    def mark(self, key, due, failures, description):
+        with closing(sqlite3.connect(self.database)) as db, db:
+            db.execute('INSERT OR REPLACE INTO collection_state VALUES (?,?,?,?)',
+                       (key, due, failures, description[:250]))
+
+    def host_due(self, host):
+        return self.state('host:' + host)[0]
+
+    def pause_host(self, host, due, status):
+        self.mark('host:' + host, due, 0, f'HTTP {status}')
+
+    def discover(self, now):
+        due, attempts = self.state('discovery')
+        if due > now:
+            return
+        try:
+            shop, _, _ = self.capture.get(SHOP_MAP, MAX_BYTES)
+            official, _, _ = self.capture.get(LEGO_MAP, MAX_BYTES)
+            rows = candidates(shop, official)
+            if not rows:
+                raise ValueError('No matching sitemap candidates')
+            with closing(sqlite3.connect(self.database)) as db, db:
+                # The sitemap is a discovery source. Absence from it is not an out-of-stock assertion.
+                db.executemany('INSERT INTO comsed_schedule(url,number,lego_url,due) VALUES (?,?,?,?) '
+                               'ON CONFLICT(url) DO UPDATE SET lego_url=excluded.lego_url',
+                               ((*row, now + 60 + index // 5) for index, row in enumerate(rows)))
+                db.execute("""UPDATE comsed_schedule SET due=min(due,?) WHERE url IN
+                     (SELECT l.url FROM listing l JOIN data_source s ON s.id=l.source_id
+                      WHERE s.source_key='comsed') AND last_checked IS NULL""", (now,))
+            self.mark('discovery', now+86400, 0, f'{len(rows)} matching candidates')
+            LOG.info('Discovered %d matching sitemap candidates', len(rows))
+        except (OSError, ValueError, ElementTree.ParseError) as error:
+            self.mark('discovery', now+backoff(attempts), attempts+1, str(error))
+            LOG.warning('Discovery deferred: %s', error)
+
+    def eu_proof(self, number, lego_url, now):
+        with closing(sqlite3.connect(self.database)) as db:
+            latest = db.execute("""SELECT evidence FROM lifecycle_evidence WHERE set_number=? AND region='DE'
+                AND valid_until>? AND lifecycle IS NOT NULL ORDER BY checked DESC LIMIT 1""",
+                (number, now+14400)).fetchone()
+        if latest:
+            data = json.loads(latest[0])
+            if data.get('basis') == 'european_release_and_official_sale':
+                return data['gtin']
+        official, final, checked = self.capture.get(lego_url)
+        result, _ = lifecycle.inspect(official, final)
+        if result[0] != number:
+            raise ValueError('Official product changed identity')
+        lego_registry.save_identities([lego_registry.identity_bytes(official)], self.database)
+        if result[2] in ('retired', 'upcoming', 'unknown') or result[3] != 'E_AVAILABLE':
+            if result[2] in ('retired', 'upcoming', 'unknown'):
+                lifecycle.save_evidence(self.database, (number, 'standard', result[1], checked, checked+86400,
+                    final, hashlib.sha256(official).hexdigest(), *result[2:]))
+            raise ValueError('Official lifecycle is not currently corroborated')
+        catalogue, _, brickset_checked = self.capture.get(f'https://brickset.com/sets/{number}-1')
+        proof = european_lifecycle.prepare(official, final, catalogue, checked, brickset_checked)
+        lifecycle.save_evidence(self.database, proof)
+        return json.loads(proof[-1])['gtin']
+
+    def refresh(self, url, number, lego_url, now):
+        try:
+            raw, final, checked = self.capture.get(url)
+        except HTTPError as error:
+            if error.code not in (404, 410) or not self.known_listing(url):
+                raise
+            comsed.save_observation(self.database, url, number, now, 'discontinued', None, now,
+                                    json.dumps({'http_status': error.code}), False)
+            return now, now+3600, f'HTTP {error.code}, listing unavailable'
+        if checked < now-600 or comsed.exact_url(final) != comsed.exact_url(url):
+            raise ValueError('Retailer capture is stale or points to a different listing')
+        state, cents, expiry, evidence = comsed.inspect(raw, url, number, checked)
+        recognized = comsed.recurring_review(raw)
+        if self.known_listing(url):
+            # Record stock promptly, even if an independent catalogue source fails.
+            comsed.save_observation(self.database, url, number, checked, state, cents, expiry, evidence, recognized)
+        elif state != 'in_stock' or not recognized:
+            return checked, now+2400, f'{state}; online terms {"recognized" if recognized else "unverified"}'
+        if state != 'in_stock' or not recognized:
+            return checked, now+2400, state if recognized else 'online price terms unverified'
+        gtin = self.eu_proof(number, lego_url, now)
+        comsed.save_observation(self.database, url, number, checked, state, cents, expiry, evidence, recognized)
+        if gtin != json.loads(evidence)['gtin']:
+            return checked, now+86400, 'EAN mismatch'
+        return checked, max(now+300, min(checked+2400, expiry-600)), 'verified in stock'
+
+    def known_listing(self, url):
+        with closing(sqlite3.connect(self.database)) as db:
+            return db.execute("""SELECT 1 FROM listing l JOIN data_source s ON s.id=l.source_id
+                                 WHERE l.url=? AND s.source_key='comsed'""", (url,)).fetchone() is not None
+
+    def run_due(self, limit=12):
+        now = int(time.time())
+        self.discover(now)
+        with closing(sqlite3.connect(self.database)) as db:
+            pending = db.execute("""SELECT url,number,lego_url,failures FROM comsed_schedule
+                                    WHERE due<=? ORDER BY CASE result WHEN 'verified in stock' THEN 0
+                                        ELSE 1 END,due,rowid LIMIT ?""", (now,limit)).fetchall()
+        for url, number, lego_url, failures in pending:
+            now = int(time.time())
+            if self.host_due('comsed.net') > now:
+                break
+            try:
+                checked, due, result = self.refresh(url, number, lego_url, now)
+                failures = 0
+            except (OSError, ValueError, KeyError, TypeError) as error:
+                checked, due, result = None, now+backoff(failures), str(error)
+                failures += 1
+            with closing(sqlite3.connect(self.database)) as db, db:
+                db.execute('UPDATE comsed_schedule SET due=?,failures=?,last_checked=coalesce(?,last_checked),result=? WHERE url=?',
+                           (due, failures, checked, result[:250], url))
+            LOG.info('%s %s', number, result)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--once', action='store_true')
+    parser.add_argument('--batch', type=int, default=12, choices=range(1,31), metavar='1–30')
+    parser.add_argument('--database', type=Path, default=Path(os.getenv('BRICKWATCH_DB_PATH', 'var/brickwatch.sqlite3')))
+    args = parser.parse_args()
+    logging.basicConfig(level=logging.INFO, format='%(asctime)s %(message)s')
+    args.database.parent.mkdir(parents=True, exist_ok=True)
+    with args.database.with_suffix('.comsed.lock').open('a') as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            parser.exit(1, 'COMSED worker already owns this database\n')
+        worker = Worker(args.database)
+        while True:
+            worker.run_due(args.batch)
+            if args.once:
+                return
+            time.sleep(20)
+
+
+if __name__ == '__main__':
+    main()

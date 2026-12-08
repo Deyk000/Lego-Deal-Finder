@@ -57,21 +57,27 @@ def corroborate(official, url, catalogue, checked):
 
 
 def record(database, page, url, brickset, checked, brickset_checked):
+    raw = page.read_bytes()
+    result = prepare(raw, url, brickset.read_bytes(), checked, brickset_checked)
+    sync([page], database)
+    save_evidence(database, result)
+    return result[0], result[2], result[7]
+
+
+def prepare(raw, url, catalogue, checked, brickset_checked):
     if not 0 < checked <= time.time() or not 0 < brickset_checked <= time.time():
         raise ValueError('Expected original capture timestamps')
     original = min(checked, brickset_checked)
     valid_until = original + 86400
     if max(checked, brickset_checked) >= valid_until:
         raise ValueError('European evidence captures are more than a day apart')
-    raw = page.read_bytes()
-    number, region, lifecycle, status, evidence = corroborate(raw, url, brickset.read_bytes(), original)
+    number, region, lifecycle, status, evidence = corroborate(raw, url, catalogue, original)
     evidence.update(official_checked=checked, brickset_checked=brickset_checked)
-    sync([page], database)
     # Store the paired observation when both inputs had been seen. Expiry uses the older input.
     digest = hashlib.sha256(raw + bytes.fromhex(evidence['brickset_sha256'])).hexdigest()
-    save_evidence(database, (number, 'standard', region, max(checked, brickset_checked), valid_until, url,
-                            digest, lifecycle, status, json.dumps(evidence, sort_keys=True)))
-    return number, region, lifecycle
+    return (number, 'standard', region, max(checked, brickset_checked), valid_until, url,
+            digest, lifecycle, status, json.dumps(evidence, sort_keys=True))
+
 
 
 if __name__ == '__main__':

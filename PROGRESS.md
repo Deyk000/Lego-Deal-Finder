@@ -29,3 +29,5 @@ Verified the COMSED capture importer on the 42234 listing. It independently chec
 European eligibility now accepts a fresh official EU sale corroborated by Brickset release data and an exact EU SKU and retailer EAN match. Bulgarian stock and offer freshness remain independent. A fresh capture of 42234 verified the first eligible offer, COMSED €49.90, through the catalogue API.
 
 Connected the approved Expo screens to the live catalogue. At 320 and 390 CSS px, verified the COMSED offer, exact official image, timestamp and direct retailer link for 42234. Cross-source discovery matched 14 Technic candidates. 42224 qualified at €117.90 and 42235 at €49.90. 42226 was excluded because COMSED and Brickset reported different EANs. No price history or discounts are asserted from these single observations.
+
+COMSED now has a standalone, rate-limited SQLite worker. The live first pass matched 647 sitemap candidates and refreshed the three previously eligible offers. Tests exercise persistent retry state, idempotent observations, explicit stock removal and restock restoration.

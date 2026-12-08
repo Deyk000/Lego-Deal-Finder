@@ -124,10 +124,32 @@ def inspect(raw, url, number, checked):
     return state, int(cents), valid_until, evidence
 
 
-def record(database, page, url, number, checked, *, reviewed=False):
+def recurring_review(raw):
+    """Recognize the reviewed online promotion format and courier delivery disclosure."""
+    html = raw.decode('utf-8')
+    promos = re.findall(r'<div class="promo-text">(.*?)</div>', html, re.S)
+    courier = re.search(r'<span class="free_sipping free-shipping">\s*'
+                        r'Безплатна доставка до офис на куриер\s*</span>', html)
+    # A new promotion template or delivery claim needs independent review.
+    promo = ' '.join(re.sub(r'<[^>]+>', '', promos[0]).split()) if len(promos) == 1 else ''
+    if not promos and 'itemprop="priceValidUntil"' not in html:
+        # A normal new EUR offer has no promotion and links to COMSED's published Bulgarian delivery terms.
+        # The exact product still has to pass the cart, structured stock and price checks in inspect().
+        no_promo = not re.search(r'<a class="online-order"|<div id="product_options"', html)
+        delivery = re.search(r'<a href="https://comsed\.net/(?:доставка|%D0%B4%D0%BE%D1%81%D1%82%D0%B0%D0%B2%D0%BA%D0%B0)"', html)
+        return bool(no_promo and delivery)
+    return bool(courier and re.fullmatch(r'Коледен каталог "[^"]+"\. '
+                 r'Важи в магазините и онлайн до изчерпване на наличните количества\.', promo))
+
+
+def record_bytes(database, raw, url, number, checked, *, reviewed=False):
     if not 0 < checked <= time.time():
         raise ValueError('Expected the original capture timestamp')
-    state, cents, valid_until, evidence = inspect(page.read_bytes(), url, number, checked)
+    state, cents, valid_until, evidence = inspect(raw, url, number, checked)
+    return save_observation(database, url, number, checked, state, cents, valid_until, evidence, reviewed)
+
+
+def save_observation(database, url, number, checked, state, cents, valid_until, evidence, reviewed):
     url = ORIGIN + exact_url(url)
     migrate(database)
     with closing(sqlite3.connect(database)) as db, db:
@@ -149,6 +171,10 @@ def record(database, page, url, number, checked, *, reviewed=False):
         if saved != row:
             raise ValueError('Conflicting replay')
     return state, cents, valid_until
+
+
+def record(database, page, url, number, checked, *, reviewed=False):
+    return record_bytes(database, page.read_bytes(), url, number, checked, reviewed=reviewed)
 
 
 if __name__ == '__main__':

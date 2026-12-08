@@ -56,15 +56,22 @@ def official_product(parser):
 
 
 def identity(path):
+    return identity_bytes(path.read_bytes())
+
+
+def identity_bytes(raw):
     parser = OfficialPage()
-    parser.feed(path.read_text())
+    parser.feed(raw.decode('utf-8'))
     product = official_product(parser)
     number, url = str(product['productId']), product['@id']
     return number, product['name'], url
 
 
 def sync(paths, database):
-    records = [identity(p) for p in paths]
+    return save_identities([identity(p) for p in paths], database)
+
+
+def save_identities(records, database):
     migrate(database)
     with closing(sqlite3.connect(database)) as db, db:
         db.executemany("""
