@@ -1,6 +1,6 @@
 """Standalone retailer synchronizer. Run separately from the API and mobile app."""
 import argparse
-import fcntl
+from .worker_lock import acquire_worker_lock
 import hashlib
 import json
 import logging
@@ -340,7 +340,7 @@ def main():
     args.database.parent.mkdir(parents=True, exist_ok=True)
     with args.database.with_suffix('.comsed.lock').open('a') as lock:
         try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            acquire_worker_lock(lock)
         except BlockingIOError:
             parser.exit(1, 'COMSED worker already owns this database\n')
         worker = Worker(args.database)

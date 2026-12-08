@@ -1,6 +1,6 @@
 """A separate worker for Expo tickets, receipts and conservative retries."""
 import argparse
-import fcntl
+from .worker_lock import acquire_worker_lock
 import json
 import logging
 import os
@@ -93,7 +93,7 @@ def main():
     database=database_path()
     migrate(database)
     with database.with_suffix('.push.lock').open('a') as lock:
-        fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        acquire_worker_lock(lock)
         while True:
             collect(database)
             for _ in range(30):
