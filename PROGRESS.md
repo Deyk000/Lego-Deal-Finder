@@ -43,3 +43,5 @@ Added a foreground refresh priority guard and public Bricks.bg product discovery
 Push logic and mocked Expo submission passed. The native app can enroll devices and route notification taps into product details. Actual notification delivery requires EAS and hardware.
 
 Exact scanner recognition and private SQLite recovery passed. Native and web bundles built. The live scanner manual flow passed at 320 and 390 CSS px; actual camera, OCR and push delivery remain unverified. A live SQLite snapshot restored into an independent file with matching content and intact wishlist preferences, evidence and scheduling state.
+
+Observed normal COMSED refresh cycles for 42235 and 42224 after 40 minutes 11 seconds and 40 minutes 17 seconds respectively. Neither crossed the one-hour freshness limit. Bricks.bg discovery extracted 34 numbered homepage links and joined 28 to the official product index. A further Patilanci.bg scout found accessible product discovery and EUR stock markup for 10281. The sampled listing did not expose its corroborating EAN, so it remains unenrolled.

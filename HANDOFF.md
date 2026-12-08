@@ -14,7 +14,7 @@ Push now has a standalone opt-in Expo worker, token enrollment, event deduplicat
 
 Scanner uses exact verified barcode and canonical set-number lookups, including retained unpurchasable identities. The production web fallback, direct comparison and immediate save passed. Native camera/OCR and Expo delivery still need hardware. DEPLOYMENT.md has the standalone service requirements, cost estimate and tested private SQLite restore commands. The private snapshot and source bundle are separate.
 
-Next action: measure a full steady-state refresh at the new catalogue size, inspect COMSED promotion-date discrepancies, and test the scanner and Expo notifications on a signed Android development build.
+Next action: monitor a full steady-state refresh at the new catalogue size, investigate the COMSED campaign dates that disallow automatic verification, and test the scanner and Expo notifications on a signed Android development build. A normal two-product refresh was verified at 40 minutes 11–17 seconds. Patilanci.bg is a possible next source if it can confirm an exact matching EAN.
 
 Run python3 -m unittest discover -s tests -v, python3 scripts/check_continuity.py and python3 -m backend.database. Start python3 -m backend.server and GET /catalogue. Use python3 -m backend.diagnostics to inspect local coverage. See README.md for importer commands. The tests cover identical replays, conflicts, expiry, order-independent import, regional redirects, store shortages, retirement and cheapest-offer fallback. Physical-device appearance, camera, gallery, native OCR and push delivery remain unverified.
 
