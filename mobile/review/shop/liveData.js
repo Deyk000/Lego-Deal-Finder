@@ -9,10 +9,12 @@ export function liveProducts(items, now) {
       shipping: o.shipping_eur_cents === null ? null : o.shipping_eur_cents / 100,
     }));
     if (!offers.length) return [];
+    const observations=item.price_history || [];
     return [{
       id: item.set_number, name: item.name, theme: item.theme || 'LEGO',
       photos: item.image_url ? [{uri: item.image_url}] : [], gtin: item.gtin,
-      price: offers[0].price, offers, history: [], savings: 0, discount: 0,
+      price: offers[0].price, offers, history: observations.map(o=>o.price_eur_cents/100),
+      observationDays: observations.map(o=>o.day), savings: 0, discount: 0,
     }];
   });
 }

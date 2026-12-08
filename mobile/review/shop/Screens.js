@@ -77,7 +77,11 @@ export function Details({m,back}){
   const [delivered,setDelivered]=useState(false),[week,setWeek]=useState(false),[observation,inspect]=useState(null);
   const cost=o=>delivered?(o.shipping===null?Infinity:o.price+o.shipping):o.price;
   const offers=[...m.offers].sort((a,b)=>cost(a)-cost(b));
-  const history=week?m.history.slice(-3):m.history;
+  const days=m.observationDays || [];
+  const weekStart=new Date(Date.now()-6*86400000).toISOString().slice(0,10);
+  const recent=review?3:days.filter(day=>day>=weekStart).length;
+  const history=week?(recent?m.history.slice(-recent):[]):m.history;
+  const chartDays=days.slice(days.length-history.length);
   return <><View style={spread}><IconButton icon={ChevronLeft} label="Back" onPress={back}/><Label color={p.muted} size={13}>{m.theme}  ·  #{m.id}</Label><Save product={m}/></View>
     <ImagePlate product={m} index={image} height={185}/><View style={{...row,justifyContent:'center',gap:6,marginVertical:4}}>{m.photos.map((_,i)=><Tap key={i} label={'Photo '+(i+1)} onPress={()=>setImage(i)} style={{borderWidth:1,borderRadius:5,borderColor:image===i?p.accent:p.line,overflow:'hidden'}}><ImagePlate product={m} index={i} height={40} style={{width:42,padding:2}}/></Tap>)}</View>
     <Label size={24} weight="700">{m.name}</Label>
@@ -91,6 +95,6 @@ export function Details({m,back}){
       {(o.url || (review&&o.store==='Ozone.bg'&&links[m.id]))&&<Tap label="Retailer page" onPress={()=>Linking.openURL(o.url||links[m.id])} style={{...row,alignSelf:'flex-start',gap:3}}><Label size={13} color={p.accent}>{tr('Open listing','Към магазина')}</Label><ArrowUpRight size={14} color={p.accent}/></Tap>}</View>)}
 
     <Heading right={<Tap label="History range" onPress={()=>{setWeek(!week);inspect(null);}}><Label size={13} color={p.accent}>{week?tr('7 days','7 дни'):tr('30 days','30 дни')} ▾</Label></Tap>}>{tr('Price history','История на цената')}</Heading>
-    {m.history.length>1?<><View style={spread}><Label color={p.muted} size={12}>{money(history[0])}</Label><Label size={12} color={p.down}>{money(m.price)}</Label></View><Tap label="Inspect observations" onPress={e=>{const x=e.nativeEvent.locationX;inspect(Number.isFinite(x)?Math.max(0,Math.min(history.length-1,Math.round(x/(width-40)*(history.length-1)))):((observation??-1)+1)%history.length);}}><Spark large values={history} width={width-40} height={64}/></Tap>{observation!==null&&<Label size={13}>{new Date(Date.UTC(2026,11,7)-(history.length-1-observation)*3*86400000).toISOString().slice(0,10)} · {money(history[observation])}</Label>}<View style={spread}><Label color={p.muted} size={12}>{week?'01.12':'07.11'}</Label><Label size={12} color={p.muted}>07.12</Label></View></>:<Label>{tr('More observations needed','Нужни са още наблюдения')}</Label>}</>:<Label>{review?tr('Retired · no current offers','Спрян · няма текущи оферти'):tr('No verified offer','Няма потвърдена оферта')}</Label>}
+    {history.length>1?<><View style={spread}><Label color={p.muted} size={12}>{money(history[0])}</Label><Label size={12} color={p.down}>{money(m.price)}</Label></View><Tap label="Inspect observations" onPress={e=>{const x=e.nativeEvent.locationX;inspect(Number.isFinite(x)?Math.max(0,Math.min(history.length-1,Math.round(x/(width-40)*(history.length-1)))):((observation??-1)+1)%history.length);}}><Spark large values={history} width={width-40} height={64}/></Tap>{observation!==null&&<Label size={13}>{review?new Date(Date.UTC(2026,11,7)-(history.length-1-observation)*3*86400000).toISOString().slice(0,10):chartDays[observation]} · {money(history[observation])}</Label>}<View style={spread}><Label color={p.muted} size={12}>{review?(week?'01.12':'07.11'):chartDays[0]}</Label><Label size={12} color={p.muted}>{review?'07.12':chartDays.at(-1)}</Label></View></>:<Label>{tr('More observations needed','Нужни са още наблюдения')}</Label>}</>:<Label>{review?tr('Retired · no current offers','Спрян · няма текущи оферти'):tr('No verified offer','Няма потвърдена оферта')}</Label>}
     <Label size={11} color={p.muted} style={{marginTop:20}}>{tr('Product photography','Продуктови фотографии')} © the LEGO Group</Label></>;
 }

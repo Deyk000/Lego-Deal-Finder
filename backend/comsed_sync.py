@@ -1,4 +1,4 @@
-"""Standalone COMSED synchronizer. Run separately from the API and mobile app."""
+"""Standalone retailer synchronizer. Run separately from the API and mobile app."""
 import argparse
 import fcntl
 import hashlib
@@ -18,7 +18,7 @@ from xml.etree import ElementTree
 from . import european_lifecycle, lego_registry, lifecycle
 from .database import migrate
 from .public_capture import MAX_BYTES, PublicCapture
-from .retailers import comsed
+from .retailers import comsed, ozone_live
 
 SHOP_MAP = 'https://comsed.net/sitemap_products.xml'
 LEGO_MAP = 'https://www.lego.com/sitemap-productPage-en-DE0.xml'
@@ -131,7 +131,8 @@ class Worker:
         try:
             raw, final, checked = self.capture.get(url)
         except HTTPError as error:
-            if error.code not in (404, 410) or not self.known_listing(url):
+            if (error.code not in (404, 410) or comsed.exact_url(error.geturl()) != comsed.exact_url(url)
+                or not self.known_listing(url)):
                 raise
             comsed.save_observation(self.database, url, number, now, 'discontinued', None, now,
                                     json.dumps({'http_status': error.code}), False)
@@ -140,13 +141,16 @@ class Worker:
             raise ValueError('Retailer capture is stale or points to a different listing')
         state, cents, expiry, evidence = comsed.inspect(raw, url, number, checked)
         recognized = comsed.recurring_review(raw)
-        if self.known_listing(url):
+        known = self.known_listing(url)
+        if known:
             # Record stock promptly, even if an independent catalogue source fails.
             comsed.save_observation(self.database, url, number, checked, state, cents, expiry, evidence, recognized)
         elif state != 'in_stock' or not recognized:
-            return checked, now+2400, f'{state}; online terms {"recognized" if recognized else "unverified"}'
+            return checked, now+14400, f'{state}; online terms {"recognized" if recognized else "unverified"}'
         if state != 'in_stock' or not recognized:
             return checked, now+2400, state if recognized else 'online price terms unverified'
+        if expiry <= now:
+            return checked, now+2400, 'retailer promotion expired'
         gtin = self.eu_proof(number, lego_url, now)
         comsed.save_observation(self.database, url, number, checked, state, cents, expiry, evidence, recognized)
         if gtin != json.loads(evidence)['gtin']:
@@ -158,8 +162,31 @@ class Worker:
             return db.execute("""SELECT 1 FROM listing l JOIN data_source s ON s.id=l.source_id
                                  WHERE l.url=? AND s.source_key='comsed'""", (url,)).fetchone() is not None
 
+    def refresh_ozone(self, now):
+        with closing(sqlite3.connect(self.database)) as db:
+            listings = db.execute("""SELECT l.url,l.set_number FROM listing l JOIN data_source s ON s.id=l.source_id
+                                   WHERE s.source_key='ozone' AND s.enabled=1""").fetchall()
+        for url, number in listings:
+            if self.host_due('www.ozone.bg') > now:
+                break
+            key = 'ozone:' + url
+            due, failures = self.state(key)
+            if due > now:
+                continue
+            try:
+                raw, final, checked = self.capture.get(url, 4 * 1024 * 1024)
+                if final != url or checked <= now-3600:
+                    raise ValueError('Ozone capture is stale or points to a different listing')
+                state, _ = ozone_live.record(self.database, raw, final, number, checked)
+                self.mark(key, max(now+300, checked+2400), 0, state)
+                LOG.info('Ozone %s %s', number, state)
+            except (OSError, ValueError, KeyError, TypeError) as error:
+                self.mark(key, now+backoff(failures), failures+1, str(error))
+                LOG.warning('Ozone %s deferred: %s', number, error)
+
     def run_due(self, limit=12):
         now = int(time.time())
+        self.refresh_ozone(now)
         self.discover(now)
         with closing(sqlite3.connect(self.database)) as db:
             pending = db.execute("""SELECT url,number,lego_url,failures FROM comsed_schedule

@@ -39,4 +39,15 @@ def active_sets(search='', limit=40, offset=0, database=None):
                                          source=lifecycle['source_url'])
                 item['image_url'] = evidence.get('image')
                 item['gtin'] = evidence['gtin']
+                item['price_history'] = [dict(row) for row in db.execute("""
+                    SELECT strftime('%Y-%m-%d', o.checked, 'unixepoch') AS day,
+                           MIN(o.price_eur_cents) AS price_eur_cents
+                    FROM listing l JOIN data_source s ON s.id=l.source_id AND s.enabled=1
+                    JOIN offer_observation o ON o.listing_id=l.id
+                    WHERE (l.set_number,l.variant)=(?,?) AND o.checked>unixepoch()-2592000
+                    AND o.checked<=unixepoch() AND o.valid_until>o.checked AND o.state='in_stock'
+                    AND o.verified_direct=1 AND o.unconditional_new=1 AND o.price_eur_cents IS NOT NULL
+                    AND json_extract(CASE WHEN json_valid(o.evidence) THEN o.evidence END,'$.gtin')=?
+                    GROUP BY day ORDER BY day
+                """, (*key, evidence['gtin']))]
         return items

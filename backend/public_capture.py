@@ -9,7 +9,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 from urllib.robotparser import RobotFileParser
 
 AGENT = 'Brickwatch/1.0 (personal LEGO price tracker)'
-HOSTS = {'comsed.net', 'www.lego.com', 'brickset.com'}
+HOSTS = {'comsed.net', 'www.lego.com', 'brickset.com', 'www.ozone.bg'}
 MAX_BYTES = 24 * 1024 * 1024
 
 
@@ -48,7 +48,10 @@ class PublicCapture:
         if urlsplit(url).path == '/robots.txt':
             return
         if host not in self.robots or self.robots[host][0] <= time.time():
-            raw, _, _ = self.download('https://' + host + '/robots.txt', 128 * 1024)
+            try:
+                raw, _, _ = self.download('https://' + host + '/robots.txt', 128 * 1024)
+            except OSError as error:
+                raise ValueError(f'Could not verify robots policy for {host}') from error
             policy = RobotFileParser()
             policy.parse(raw.decode('utf-8-sig').splitlines())
             self.robots[host] = (time.time() + 3600, policy)

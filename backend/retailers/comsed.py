@@ -135,9 +135,12 @@ def recurring_review(raw):
     if not promos and 'itemprop="priceValidUntil"' not in html:
         # A normal new EUR offer has no promotion and links to COMSED's published Bulgarian delivery terms.
         # The exact product still has to pass the cart, structured stock and price checks in inspect().
-        no_promo = not re.search(r'<a class="online-order"|<div id="product_options"', html)
+        clean = re.sub(r'<!--.*?-->', '', html, flags=re.S)
+        no_promo = re.search(r'<div class="date-promo">\s*</div>', clean)
+        options = re.findall(r'<div id="product_options"[^>]*>(.*?)</div>', clean, re.S)
+        simple_item = not any(option.strip() for option in options)
         delivery = re.search(r'<a href="https://comsed\.net/(?:доставка|%D0%B4%D0%BE%D1%81%D1%82%D0%B0%D0%B2%D0%BA%D0%B0)"', html)
-        return bool(no_promo and delivery)
+        return bool(no_promo and simple_item and delivery)
     return bool(courier and re.fullmatch(r'Коледен каталог "[^"]+"\. '
                  r'Важи в магазините и онлайн до изчерпване на наличните количества\.', promo))
 

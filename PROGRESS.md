@@ -31,3 +31,5 @@ European eligibility now accepts a fresh official EU sale corroborated by Bricks
 Connected the approved Expo screens to the live catalogue. At 320 and 390 CSS px, verified the COMSED offer, exact official image, timestamp and direct retailer link for 42234. Cross-source discovery matched 14 Technic candidates. 42224 qualified at €117.90 and 42235 at €49.90. 42226 was excluded because COMSED and Brickset reported different EANs. No price history or discounts are asserted from these single observations.
 
 COMSED now has a standalone, rate-limited SQLite worker. The live first pass matched 647 sitemap candidates and refreshed the three previously eligible offers. Tests exercise persistent retry state, idempotent observations, explicit stock removal and restock restoration.
+
+The scheduler surpassed 20 eligible COMSED sets across multiple themes. Ozone passed exact-set, seller, visible price, stock, add-to-cart and delivery checks for Bonsai Tree and now refreshes from the same worker. An overly old cached Ozone response was excluded. The approved screens consume the retailer offers, and the API exposes recorded daily lows using original observation dates.
