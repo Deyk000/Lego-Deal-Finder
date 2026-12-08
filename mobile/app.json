@@ -16,6 +16,12 @@
     },
     "plugins": [
       "expo-notifications"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "fa89241b-cd25-46e0-b968-ab4b03b3b62e"
+      }
+    },
+    "owner": "hot_soser"
   }
 }
