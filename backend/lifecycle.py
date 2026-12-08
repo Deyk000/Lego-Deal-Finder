@@ -14,6 +14,10 @@ from .lego_registry import OfficialPage, official_product
 
 
 def extract(raw, final_url):
+    return inspect(raw, final_url)[0]
+
+
+def inspect(raw, final_url):
     parser = OfficialPage(include_page_state=True)
     parser.feed(raw.decode('utf-8'))
     product = official_product(parser)
@@ -58,8 +62,9 @@ def extract(raw, final_url):
         elif code in ('G_BACKORDER', 'F_BACKORDER_FOR_DATE') or label in (
                 'Temporarily out of stock', 'Available now', 'Sold out'):
             lifecycle = None  # Store availability alone supplies no lifecycle assertion.
-    return number, locale[-2:].upper(), lifecycle, code, json.dumps(
+    result = number, locale[-2:].upper(), lifecycle, code, json.dumps(
         dict(sku=sku, label=label, flags=flags, canAddToBag=attrs.get('canAddToBag')), sort_keys=True)
+    return result, product
 
 
 def record(database, page, final_url, checked, valid_until):
@@ -67,18 +72,22 @@ def record(database, page, final_url, checked, valid_until):
         raise ValueError('Expected original capture time and expiry within 24 hours')
     raw = page.read_bytes()
     number, region, lifecycle, status, evidence = extract(raw, final_url)
-    digest = hashlib.sha256(raw).hexdigest()
+    row = (number, 'standard', region, checked, valid_until, final_url,
+           hashlib.sha256(raw).hexdigest(), lifecycle, status, evidence)
+    save_evidence(database, row)
+    return region, lifecycle or 'unknown', status
+
+
+def save_evidence(database, row):
     migrate(database)
     with closing(sqlite3.connect(database)) as db, db:
         db.execute('PRAGMA foreign_keys=ON')
-        row = (number, 'standard', region, checked, valid_until, final_url, digest, lifecycle, status, evidence)
         db.execute('''INSERT INTO lifecycle_evidence VALUES (?,?,?,?,?,?,?,?,?,?)
                       ON CONFLICT(set_number,variant,region,checked,digest) DO NOTHING''', row)
         saved = db.execute('''SELECT valid_until FROM lifecycle_evidence WHERE set_number=?
-            AND variant=? AND region=? AND checked=? AND digest=?''', (*row[:4], digest)).fetchone()
-        if saved != (valid_until,):
+            AND variant=? AND region=? AND checked=? AND digest=?''', (*row[:4], row[6])).fetchone()
+        if saved != (row[4],):
             raise ValueError('Replay cannot change capture expiry')
-    return region, lifecycle or 'unknown', status
 
 
 if __name__ == '__main__':

@@ -22,7 +22,7 @@ class MigrationTests(unittest.TestCase):
             db.execute("INSERT INTO data_source(source_key) VALUES ('test-fixture')")
         migrate(self.database)
         with closing(sqlite3.connect(self.database)) as db:
-            self.assertEqual(db.execute("PRAGMA user_version").fetchone(), (3,))
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone(), (4,))
             self.assertEqual(db.execute("SELECT source_key, enabled FROM data_source").fetchall(),
                              [("test-fixture", 0)])
 
