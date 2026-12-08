@@ -1,4 +1,5 @@
 """Read the active catalogue. Expiration and stock changes take effect at query time."""
+import json
 import os
 import sqlite3
 from contextlib import closing
@@ -11,9 +12,31 @@ def active_sets(search='', limit=40, offset=0, database=None):
     path = Path(database or os.getenv('BRICKWATCH_DB_PATH', 'var/brickwatch.sqlite3'))
     with closing(sqlite3.connect(path.resolve().as_uri()+'?mode=ro', uri=True)) as db:
         db.row_factory = sqlite3.Row
-        return [dict(row) for row in db.execute("""
+        db.execute('BEGIN')
+        items = [dict(row) for row in db.execute("""
             SELECT k.set_number,k.variant,k.name,k.theme,MIN(o.price_eur_cents) AS lowest_price_eur_cents
             FROM lego_set k JOIN active_offers o USING(set_number,variant)
             WHERE instr(lower(k.name),lower(?)) OR instr(k.set_number,?) OR ?=''
             GROUP BY k.set_number,k.variant ORDER BY k.set_number,k.variant LIMIT ? OFFSET ?
         """, (search, search, search, limit, offset))]
+
+        for item in items:
+            key = item['set_number'], item['variant']
+            item['offers'] = [dict(row) for row in db.execute("""
+                SELECT retailer,url,checked,valid_until,price_eur_cents,shipping_eur_cents
+                FROM active_offers WHERE (set_number,variant)=(?,?)
+                ORDER BY price_eur_cents,retailer
+            """, key)]
+            lifecycle = db.execute("""
+                SELECT e.region,e.lifecycle,e.source_url,e.evidence
+                FROM european_offer_lifecycle e JOIN active_offers a USING(listing_id,checked)
+                WHERE (a.set_number,a.variant)=(?,?) ORDER BY e.checked DESC,e.region LIMIT 1
+            """, key).fetchone()
+            if lifecycle:
+                evidence = json.loads(lifecycle['evidence'])
+                item['theme'] = item['theme'] or evidence.get('theme')
+                item['lifecycle'] = dict(region=lifecycle['region'], status=lifecycle['lifecycle'],
+                                         source=lifecycle['source_url'])
+                item['image_url'] = evidence.get('image')
+                item['gtin'] = evidence['gtin']
+        return items

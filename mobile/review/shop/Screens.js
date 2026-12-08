@@ -1,7 +1,6 @@
 import React,{useState} from 'react';
 import {Linking,ScrollView,TextInput,View,useWindowDimensions} from 'react-native';
 import {ArrowDownRight,ArrowUpRight,Bell,BellOff,ChevronLeft,ChevronRight,Heart,Search,SlidersHorizontal} from 'lucide-react-native';
-import {active,byId} from './fixtures';
 import {Discount,Heading,IconButton,ImagePlate,Label,Money,ProductCard,Save,Spark,Tap,row,spread,useShop} from './ui';
 import links from './listing-links.json';
 
@@ -21,18 +20,19 @@ function DealRow({m}){
   </Tap>;
 }
 export function Home(){
-  const {tr,go,saved}=useShop(),{width}=useWindowDimensions();
+  const {tr,go,saved,active,byId,review,issue}=useShop(),{width}=useWindowDimensions();
   const themes=saved.map(id=>byId(id)?.theme);
   const preferred=active.filter(m=>!saved.includes(m.id)&&themes.filter(t=>t===m.theme).length>=2);
-  const suggestions=[...new Set([...preferred,...['42172','10311','10316','75375'].map(byId)])].filter(m=>active.includes(m)).slice(0,4);
+  const suggestions=[...new Set([...preferred,...(review?['42172','10311','10316','75375'].map(byId):active)])].filter(m=>active.includes(m)).slice(0,4);
   return <><SearchField onOpen={()=>go('Browse')}/><Heading right={<More to="Browse"/>}>{tr('Suggested sets','Предложени комплекти')}</Heading>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:12,paddingBottom:6}}>
     {suggestions.map(m=><ProductCard key={m.id} product={m} width={Math.min(196,(width-47)/2)} height={150}/>)}</ScrollView>
-    <Heading right={<More to="Deals"/>}>{tr('Price drops','Намалени цени')}</Heading>
-    {['75375','77242','21349'].map(id=><DealRow key={id} m={byId(id)}/>)}</>;
+    {(review||active.some(m=>m.savings>0))&&<Heading right={<More to="Deals"/>}>{tr('Price drops','Намалени цени')}</Heading>}
+    {(review?['75375','77242','21349'].map(byId):active.filter(m=>m.savings>0)).map(m=><DealRow key={m.id} m={m}/>)}
+    {!review&&!active.length&&<Label>{issue?tr('Catalogue unavailable','Каталогът е недостъпен'):tr('No verified offers available','Няма потвърдени оферти')}</Label>}</>;
 }
 export function Browse(){
-  const {p,tr}=useShop(),{width}=useWindowDimensions();
+  const {p,tr,active}=useShop(),{width}=useWindowDimensions();
   const [query,setQuery]=useState(''),[theme,setTheme]=useState('All'),[filter,showFilter]=useState(false),[sort,changeSort]=useState(false);
   const [cap,setCap]=useState('');
   const items=active.filter(m=>!cap||m.price<=Number(cap.replace(',','.'))).filter(m=>(theme==='All'||m.theme===theme)&&(m.name+' '+m.id).toLowerCase().includes(query.trim().toLowerCase()));
@@ -46,7 +46,7 @@ export function Browse(){
     {!items.length&&<Label>{tr('No matching sets','Няма съвпадения')}</Label>}</>;
 }
 export function Deals(){
-  const {tr,p,open,money}=useShop();
+  const {tr,p,open,money,active}=useShop();
   const [sort,setSort]=useState(0),[options,setOptions]=useState(false);
   const labels=[tr('Discount (%)','Отстъпка (%)'),tr('Savings (€)','Спестяване (€)'),tr('Lowest price','Най-ниска цена'),tr('Deal quality','Качество на офертата')];
   const quality=m=>m.discount*Math.min(1,m.history.length/10)*Math.min(1,m.offers.length/3);
@@ -62,18 +62,18 @@ export function Deals(){
     </Tap>)}</>;
 }
 export function Wishlist(){
-  const {tr,p,saved,targets,alerts,toggleAlert,edit,open,money,go}=useShop();
+  const {tr,p,saved,targets,alerts,toggleAlert,edit,open,money,go,byId,review}=useShop();
   return <><Heading right={<Label color={p.muted}>{saved.length}</Label>}>{tr('Wishlist','Любими')}</Heading>
-    {saved.map(id=>{const m=byId(id),on=alerts[id];return <View key={id} style={{paddingVertical:12,borderTopWidth:1,borderColor:p.line,gap:8}}>
+    {saved.map(id=>{const m=byId(id)||{id,name:'#'+id,theme:'LEGO',photos:[],price:null,history:[],offers:[]},on=alerts[id];return <View key={id} style={{paddingVertical:12,borderTopWidth:1,borderColor:p.line,gap:8}}>
       <View style={{...row,gap:12}}><Tap label={m.name} onPress={()=>open(m)}><ImagePlate product={m} height={86} style={{width:88}}/></Tap>
       <View style={{flex:1,gap:4}}><Label size={12} color={p.muted}>{m.theme}</Label><Tap label={'#'+id} onPress={()=>open(m)} style={{minHeight:44}}><Label size={17} weight="600">{m.name}</Label></Tap>
-      {m.price!==null?<View style={{...row,gap:8,flexWrap:'wrap'}}><Money amount={m.price} size={18}/>{m.history.length>1&&<Label size={12} color={p.down}>↓ {money(m.history[0]-m.price)} · {tr('30 days','30 дни')}</Label>}</View>:<Label color={p.muted}>{tr('Retired · no active offer','Спрян · няма активна оферта')}</Label>}</View><Save product={m}/></View>
+      {m.price!==null?<View style={{...row,gap:8,flexWrap:'wrap'}}><Money amount={m.price} size={18}/>{m.history.length>1&&<Label size={12} color={p.down}>↓ {money(m.history[0]-m.price)} · {tr('30 days','30 дни')}</Label>}</View>:<Label color={p.muted}>{review?tr('Retired · no active offer','Спрян · няма активна оферта'):tr('No verified offer','Няма потвърдена оферта')}</Label>}</View><Save product={m}/></View>
       <View style={{...spread,backgroundColor:p.soft,borderRadius:6,paddingHorizontal:10}}><Tap label={'Target '+id} onPress={()=>edit(m)}><Label size={14}>{tr('Target','Целева цена')}  <Label size={14} weight="600">{targets[id]!=null?money(targets[id]):tr('Set price','Добави')}</Label></Label></Tap>
       <IconButton label={(on?'Disable alert ':'Enable alert ')+id} icon={on?Bell:BellOff} onPress={()=>toggleAlert(id)} color={on?p.accent:p.muted}/></View><Label size={13} color={p.muted}>{m.price!==null&&targets[id]!=null?(m.price<=targets[id]?tr('Target reached','Целта е достигната'):money(m.price-targets[id])+' '+tr('above target','над целта'))+' · ':''}{on?tr('Alerts on','Известия вкл.'):tr('Alerts off','Известия изкл.')}</Label></View>;})}
     {!saved.length&&<View style={{gap:15,paddingVertical:24}}><Heart color={p.muted}/><Label weight="600">{tr('Save sets to track their prices','Запази комплекти, за да следиш цените')}</Label><Tap label="Browse" onPress={()=>go('Browse')}><Label color={p.accent}>{tr('Browse sets','Разгледай комплекти')}</Label></Tap></View>}</>;
 }
 export function Details({m,back}){
-  const {p,tr,money,edit}=useShop(),[image,setImage]=useState(0),{width}=useWindowDimensions();
+  const {p,tr,money,edit,review}=useShop(),[image,setImage]=useState(0),{width}=useWindowDimensions();
   const [delivered,setDelivered]=useState(false),[week,setWeek]=useState(false),[observation,inspect]=useState(null);
   const cost=o=>delivered?(o.shipping===null?Infinity:o.price+o.shipping):o.price;
   const offers=[...m.offers].sort((a,b)=>cost(a)-cost(b));
@@ -87,10 +87,10 @@ export function Details({m,back}){
     {offers.map((o,i)=><View key={o.store} style={{borderTopWidth:1,borderColor:p.line,paddingVertical:10,gap:4}}>
       <View style={spread}><Label size={16} weight="600">{o.store}</Label><Money amount={o.price} size={17}/></View>
       <View style={spread}><Label size={12} color={p.down}>{tr('In stock','В наличност')}{i===0&&Number.isFinite(cost(o))?' · '+tr('Best','Най-добра'):''}</Label><Label color={p.muted} size={12}>{o.shipping===null?tr('Shipping unknown','Неизвестна доставка'):tr('Delivery','Доставка')+' '+money(o.shipping)+' · '+tr('total','общо')+' '+money(o.price+o.shipping)}</Label></View>
-      <Label size={12} color={p.muted}>{tr('Sample verification · 07 Dec, 10:30','Примерна проверка · 7 дек., 10:30')}</Label>
-      {o.store==='Ozone.bg' &&links[m.id]&&<Tap label="Retailer page" onPress={()=>Linking.openURL(links[m.id])} style={{...row,alignSelf:'flex-start',gap:3}}><Label size={13} color={p.accent}>{tr('Open listing','Към магазина')}</Label><ArrowUpRight size={14} color={p.accent}/></Tap>}</View>)}
+      <Label size={12} color={p.muted}>{review?tr('Sample verification · 07 Dec, 10:30','Примерна проверка · 7 дек., 10:30'):new Intl.DateTimeFormat(tr('en-GB','bg-BG'),{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Sofia'}).format(o.checked*1000)}</Label>
+      {(o.url || (review&&o.store==='Ozone.bg'&&links[m.id]))&&<Tap label="Retailer page" onPress={()=>Linking.openURL(o.url||links[m.id])} style={{...row,alignSelf:'flex-start',gap:3}}><Label size={13} color={p.accent}>{tr('Open listing','Към магазина')}</Label><ArrowUpRight size={14} color={p.accent}/></Tap>}</View>)}
 
     <Heading right={<Tap label="History range" onPress={()=>{setWeek(!week);inspect(null);}}><Label size={13} color={p.accent}>{week?tr('7 days','7 дни'):tr('30 days','30 дни')} ▾</Label></Tap>}>{tr('Price history','История на цената')}</Heading>
-    {m.history.length>1?<><View style={spread}><Label color={p.muted} size={12}>{money(history[0])}</Label><Label size={12} color={p.down}>{money(m.price)}</Label></View><Tap label="Inspect observations" onPress={e=>{const x=e.nativeEvent.locationX;inspect(Number.isFinite(x)?Math.max(0,Math.min(history.length-1,Math.round(x/(width-40)*(history.length-1)))):((observation??-1)+1)%history.length);}}><Spark large values={history} width={width-40} height={64}/></Tap>{observation!==null&&<Label size={13}>{new Date(Date.UTC(2026,11,7)-(history.length-1-observation)*3*86400000).toISOString().slice(0,10)} · {money(history[observation])}</Label>}<View style={spread}><Label color={p.muted} size={12}>{week?'01.12':'07.11'}</Label><Label size={12} color={p.muted}>07.12</Label></View></>:<Label>{tr('More observations needed','Нужни са още наблюдения')}</Label>}</>:<Label>{tr('Retired · no current offers','Спрян · няма текущи оферти')}</Label>}
+    {m.history.length>1?<><View style={spread}><Label color={p.muted} size={12}>{money(history[0])}</Label><Label size={12} color={p.down}>{money(m.price)}</Label></View><Tap label="Inspect observations" onPress={e=>{const x=e.nativeEvent.locationX;inspect(Number.isFinite(x)?Math.max(0,Math.min(history.length-1,Math.round(x/(width-40)*(history.length-1)))):((observation??-1)+1)%history.length);}}><Spark large values={history} width={width-40} height={64}/></Tap>{observation!==null&&<Label size={13}>{new Date(Date.UTC(2026,11,7)-(history.length-1-observation)*3*86400000).toISOString().slice(0,10)} · {money(history[observation])}</Label>}<View style={spread}><Label color={p.muted} size={12}>{week?'01.12':'07.11'}</Label><Label size={12} color={p.muted}>07.12</Label></View></>:<Label>{tr('More observations needed','Нужни са още наблюдения')}</Label>}</>:<Label>{review?tr('Retired · no current offers','Спрян · няма текущи оферти'):tr('No verified offer','Няма потвърдена оферта')}</Label>}
     <Label size={11} color={p.muted} style={{marginTop:20}}>{tr('Product photography','Продуктови фотографии')} © the LEGO Group</Label></>;
 }

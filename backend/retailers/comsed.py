@@ -17,7 +17,7 @@ from .ozone import ProductData
 
 
 ORIGIN = 'https://comsed.net'
-LISTING = re.compile(r'/lego-[^/]+-(\d{4,7})-[^/]+', re.IGNORECASE)
+LISTING = re.compile(r'/lego-[^/]+?-(\d{4,7})-[^/]+', re.IGNORECASE)
 
 
 def exact_url(url):

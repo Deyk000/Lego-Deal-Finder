@@ -41,9 +41,9 @@ Each row gives the objective, implementation scope, dependency, acceptance check
 
 | ID | Objective and implementation | Depends on | Acceptance criterion | Relevant files | Status | Tests | Issues |
 |---|---|---|---|---|---|---|---|
-| T04.01 | Implement canonical product model; Integrate verified LEGO catalogue sources; Import eligible active sets; Verify product metadata; Implement lifecycle verification | T03.03 | Resolve canonical variants, verified metadata and lifecycle provenance | backend/catalogue/ | In Progress | Original 12 identities previously tested; scoped lifecycle importer, replay, conflict, regional expiry and offer tests pass | Regional lifecycle authority and comprehensive discovery pending |
+| T04.01 | Implement canonical product model; Integrate verified LEGO catalogue sources; Import eligible active sets; Verify product metadata; Implement lifecycle verification | T03.03 | Resolve canonical variants, verified metadata and lifecycle provenance | backend/catalogue/ | In Progress | Original 12 identities previously tested; scoped lifecycle importer, replay, conflict, regional expiry and offer tests pass | Exact EU SKU and retailer EAN route verified for three live Technic sets; wider coverage pending |
 | T04.02 | Integrate legitimate high-quality image sources; Implement image matching and caching | T04.01 | Match authorized images to exact identities and exercise caching | backend/catalogue/ | Not Started | — | — |
-| T04.03 | Implement automatic new-product discovery; Measure catalogue coverage | T04.02 | Run discovery twice and measure eligible coverage without duplicates | backend/catalogue/ | In Progress | 19 distinct candidates on one official collection and 21 candidate IDs from one COMSED capture; exact origin and deduplication tested | Scheduled acquisition, product-type audit and coverage denominator pending |
+| T04.03 | Implement automatic new-product discovery; Measure catalogue coverage | T04.02 | Run discovery twice and measure eligible coverage without duplicates | backend/catalogue/ | In Progress | 19 distinct candidates on one official collection and 21 candidate IDs from one COMSED capture; exact origin and deduplication tested | 14 exact Technic candidate numbers matched across source captures; scheduled acquisition and denominator pending |
 
 ## Phase 05 — Retailer Integrations and Stock Verification
 
@@ -65,7 +65,7 @@ Each row gives the objective, implementation scope, dependency, acceptance check
 
 | ID | Objective and implementation | Depends on | Acceptance criterion | Relevant files | Status | Tests | Issues |
 |---|---|---|---|---|---|---|---|
-| T07.01 | Connect approved UI to real data; Implement complete active catalogue browsing; Implement search, filters and sorting | T06.03 | Exercise search, sort, filters and pagination against the active catalogue | mobile/ | Not Started | — | — |
+| T07.01 | Connect approved UI to real data; Implement complete active catalogue browsing; Implement search, filters and sorting | T06.03 | Exercise search, sort, filters and pagination against the active catalogue | mobile/ | In Progress | 42234 rendered via live API at 320 and 390 CSS px; image and direct listing link exercised | Physical-device verification and broader catalogue pending |
 | T07.02 | Implement product image galleries; Implement product details; Implement retailer comparisons; Implement historical charts; Implement purchase links; Verify actual mobile layouts | T07.01 | Compare real retailer offers, shipping, gallery, charts and purchase links on device | mobile/ | Not Started | — | — |
 
 ## Phase 08 — Deals and Home Recommendations

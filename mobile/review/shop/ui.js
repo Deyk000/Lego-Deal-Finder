@@ -29,7 +29,7 @@ export function Save({product,overlay=false}){
   return <IconButton icon={Heart} label={tr(selected?'Remove':'Save',selected?'Премахни':'Запази')+' '+product.id} onPress={()=>toggle(product.id)} color={overlay?'#252a27':p.ink} fill={selected?(overlay?'#252a27':p.ink):undefined} style={overlay?{position:'absolute',right:1,top:0}:null}/>;
 }
 export function Money({amount,size=20}){const {money}=useShop();return <Label size={size} weight="700">{money(amount)}</Label>;}
-export function Discount({value}){const {p}=useShop();return <Label size={12} weight="700" color={p.down} style={{backgroundColor:p.good,paddingHorizontal:5,paddingVertical:2,borderRadius:4}}>−{value}%</Label>;}
+export function Discount({value}){const {p}=useShop();return value>0?<Label size={12} weight="700" color={p.down} style={{backgroundColor:p.good,paddingHorizontal:5,paddingVertical:2,borderRadius:4}}>−{value}%</Label>:null;}
 export function ProductCard({product,width,height=140}){
   const {open}=useShop();
   return <View style={{width,gap:6}}>

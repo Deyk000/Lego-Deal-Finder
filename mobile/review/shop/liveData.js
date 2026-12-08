@@ -1,0 +1,18 @@
+export const catalogue = [];
+export const initialSaved = [];
+export const initialTargets = {};
+
+export function liveProducts(items, now) {
+  return items.flatMap(item => {
+    const offers = item.offers.filter(o => o.valid_until * 1000 > now).map(o => ({
+      store: o.retailer, url: o.url, price: o.price_eur_cents / 100, checked: o.checked,
+      shipping: o.shipping_eur_cents === null ? null : o.shipping_eur_cents / 100,
+    }));
+    if (!offers.length) return [];
+    return [{
+      id: item.set_number, name: item.name, theme: item.theme || 'LEGO',
+      photos: item.image_url ? [{uri: item.image_url}] : [], gtin: item.gtin,
+      price: offers[0].price, offers, history: [], savings: 0, discount: 0,
+    }];
+  });
+}

@@ -3,7 +3,7 @@
     "name": "Brickwatch",
     "slug": "brickwatch",
     "version": "0.1.0",
-    "platforms": ["android", "ios"],
+    "platforms": ["android", "ios", "web"],
     "android": {"package": "bg.brickwatch.mobile"},
     "ios": {"bundleIdentifier": "bg.brickwatch.mobile"}
   }
