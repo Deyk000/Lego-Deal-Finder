@@ -9,3 +9,17 @@ mobile/dist/
 mobile/android/
 mobile/ios/
 var/
+
+# Personal restore data and backups
+*.bundle
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+*.pem
+*.p12
+*.jks
+*.keystore
+# Already tracked in canonical history; keep personal overlays untracked in the GitHub copy.
+mobile/review/shop/private-assets/*.jpg
+docs/screenshots/shop/**/*.png
+docs/screenshots/shop/overview.jpg

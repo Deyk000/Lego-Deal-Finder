@@ -38,3 +38,6 @@ Keep Metro running and scan the terminal QR using Expo Go on Android or the syst
 ## Local catalogue
 Run python3 -m backend.database. To register identity from previously obtained, permitted official product HTML, run python3 -m backend.lego_registry PAGE [PAGE ...]. To record a matching historical Ozone response, run python3 -m backend.retailers.ozone_archive PAGE DIRECT_URL SET_NUMBER CAPTURE_UNIX_SECONDS. Both support --database. Keep original capture timestamps on retries. Neither command loads preview data.
 The local API serves GET /catalogue?q=TEXT&limit=40&offset=0. Prices are EUR cents. Only eligible sets appear. The identity importer leaves regional lifecycle unresolved until evidence is available.
+
+## Move or back up this project
+Use [the portability guide](BACKUP.md) for the exact-history personal restore and separate private-GitHub upload. The canonical checkout contains personal-use media throughout its Git history.
