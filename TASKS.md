@@ -43,7 +43,7 @@ Each row gives the objective, implementation scope, dependency, acceptance check
 |---|---|---|---|---|---|---|---|
 | T04.01 | Implement canonical product model; Integrate verified LEGO catalogue sources; Import eligible active sets; Verify product metadata; Implement lifecycle verification | T03.03 | Resolve canonical variants, verified metadata and lifecycle provenance | backend/catalogue/ | In Progress | 12 original identities imported twice; stock, expiry and retirement transition tests passed | Regional lifecycle authority and comprehensive discovery pending |
 | T04.02 | Integrate legitimate high-quality image sources; Implement image matching and caching | T04.01 | Match authorized images to exact identities and exercise caching | backend/catalogue/ | Not Started | — | — |
-| T04.03 | Implement automatic new-product discovery; Measure catalogue coverage | T04.02 | Run discovery twice and measure eligible coverage without duplicates | backend/catalogue/ | Not Started | — | — |
+| T04.03 | Implement automatic new-product discovery; Measure catalogue coverage | T04.02 | Run discovery twice and measure eligible coverage without duplicates | backend/catalogue/ | In Progress | — | Official collection link discovery, pending validation |
 
 ## Phase 05 — Retailer Integrations and Stock Verification
 

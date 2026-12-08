@@ -5,6 +5,7 @@ import unittest
 from contextlib import closing
 from pathlib import Path
 from backend.catalogue import active_sets
+from backend.diagnostics import report
 from backend.database import migrate
 
 
@@ -34,6 +35,9 @@ class CatalogueTests(unittest.TestCase):
                 self.assertEqual(result(),[2000])
                 observe(1,90,100,'out_of_stock',2000)
                 self.assertEqual(result(),[3000])
+                audit = report(path)
+                self.assertEqual(audit["eligible_offers"], 1)
+                self.assertEqual([row["decision"] for row in audit["listings"]], ["out_of_stock", "eligible"])
                 observe(2,90,-1,'in_stock',2800)
                 self.assertEqual(result(),[])
                 observe(2,50,100,'in_stock',2900)
