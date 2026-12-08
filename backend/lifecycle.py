@@ -1,0 +1,88 @@
+"""Import a permitted capture of an official regional LEGO product page."""
+import argparse
+import hashlib
+import json
+import re
+import sqlite3
+import time
+from contextlib import closing
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from .database import migrate
+from .lego_registry import OfficialPage, official_product
+
+
+def extract(raw, final_url):
+    parser = OfficialPage()
+    parser.feed(raw.decode('utf-8'))
+    product = official_product(parser)
+    number = str(product['productId'])
+    uri = urlsplit(final_url)
+    match = re.fullmatch(r'/([a-z]{2}-[a-z]{2})/product/[a-z0-9-]+-' + number, uri.path)
+    if not match or product['@id'] != final_url or uri.netloc != 'www.lego.com':
+        raise ValueError('Final regional URL must match canonical product')
+    props = (parser.page_state or {}).get('props', {}).get('pageProps', {})
+    locale = match[1]
+    if props.get('initProps', {}).get('locale', '').lower() != locale:
+        raise ValueError('Page locale differs from canonical region')
+    cache = props.get('__APOLLO_STATE__', {})
+    matches = [v for k, v in cache.items() if k.startswith('SingleVariantProduct:')
+               and str(v.get('productCode')) == number and v.get('pdpPath') == uri.path]
+    sku = product.get('sku')
+    if len(matches) != 1 or not sku or matches[0].get('variant', {}).get('__ref') != f'ProductVariant:{sku}':
+        raise ValueError('Expected exact single variant and matching SKU')
+    variant = cache.get(f'ProductVariant:{sku}', {})
+    if str(variant.get('sku')) != str(sku):
+        raise ValueError('Variant SKU mismatch')
+    attrs = variant['attributes']
+    label = attrs['availabilityText']
+    code = attrs['availabilityStatus']
+    flags = attrs.get('featuredFlags', [])
+    # Only product-scoped English labels currently have reviewed semantics.
+    lifecycle = None
+    if locale.startswith('en-'):
+        retiring = any(isinstance(flag, dict) and flag.get('label', '').casefold() == 'retiring soon'
+                       for flag in flags)
+        if code == 'R_RETIRED' or label == 'Retired Product':
+            lifecycle = 'retired' if (code, label) == ('R_RETIRED', 'Retired Product') else 'unknown'
+            if retiring or attrs.get('canAddToBag') is True:
+                lifecycle = 'unknown'
+        elif label.casefold() == 'coming soon':
+            lifecycle = 'unknown' if retiring or attrs.get('canAddToBag') else 'upcoming'
+        elif retiring or label.casefold() == 'retiring soon':
+            lifecycle = 'retiring_soon'
+        elif label == 'Available now' and attrs.get('canAddToBag') is True and code == 'E_AVAILABLE':
+            lifecycle = 'active'
+    return number, locale[-2:].upper(), lifecycle, code, json.dumps(
+        dict(sku=sku, label=label, flags=flags, canAddToBag=attrs.get('canAddToBag')), sort_keys=True)
+
+
+def record(database, page, final_url, checked, valid_until):
+    if not 0 < checked <= time.time() or not checked < valid_until <= checked + 86400:
+        raise ValueError('Expected original capture time and expiry within 24 hours')
+    raw = page.read_bytes()
+    number, region, lifecycle, status, evidence = extract(raw, final_url)
+    digest = hashlib.sha256(raw).hexdigest()
+    migrate(database)
+    with closing(sqlite3.connect(database)) as db, db:
+        db.execute('PRAGMA foreign_keys=ON')
+        row = (number, 'standard', region, checked, valid_until, final_url, digest, lifecycle, status, evidence)
+        db.execute('''INSERT INTO lifecycle_evidence VALUES (?,?,?,?,?,?,?,?,?,?)
+                      ON CONFLICT(set_number,variant,region,checked,digest) DO NOTHING''', row)
+        saved = db.execute('''SELECT valid_until FROM lifecycle_evidence WHERE set_number=?
+            AND variant=? AND region=? AND checked=? AND digest=?''', (*row[:4], digest)).fetchone()
+        if saved != (valid_until,):
+            raise ValueError('Replay cannot change capture expiry')
+    return region, lifecycle or 'unknown', status
+
+
+if __name__ == '__main__':
+    args = argparse.ArgumentParser(description=__doc__)
+    args.add_argument('page', type=Path)
+    args.add_argument('final_url')
+    args.add_argument('checked', type=int)
+    args.add_argument('valid_until', type=int)
+    args.add_argument('--database', type=Path, default=Path('var/brickwatch.sqlite3'))
+    options = args.parse_args()
+    print(*record(options.database, options.page, options.final_url, options.checked, options.valid_until))

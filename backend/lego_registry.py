@@ -16,9 +16,12 @@ class OfficialPage(HTMLParser):
         super().__init__()
         self.documents = []
         self.buffer = None
+        self.page_state = None
 
     def handle_starttag(self, tag, attrs):
-        if tag == 'script' and dict(attrs).get('type') == 'application/ld+json':
+        attrs = dict(attrs)
+        if tag == 'script' and (attrs.get('type') == 'application/ld+json' or attrs.get('id') == '__NEXT_DATA__'):
+            self.is_state = attrs.get('id') == '__NEXT_DATA__'
             self.buffer = []
 
     def handle_data(self, data):
@@ -28,16 +31,17 @@ class OfficialPage(HTMLParser):
     def handle_endtag(self, tag):
         if tag == 'script' and self.buffer is not None:
             obj = json.loads(''.join(self.buffer))
-            self.documents.extend(obj if isinstance(obj, list) else [obj])
+            if self.is_state:
+                self.page_state = obj
+            else:
+                self.documents.extend(obj if isinstance(obj, list) else [obj])
             self.buffer = None
 
 
-def identity(path):
-    parser = OfficialPage()
-    parser.feed(path.read_text())
+def official_product(parser):
     products = [doc for doc in parser.documents if doc.get('@type') == 'Product']
     if len(products) != 1:
-        raise ValueError(f'Expected one official product in {path.name}')
+        raise ValueError('Expected one official product')
     product = products[0]
     number = str(product.get('productId', ''))
     url = product.get('@id', '')
@@ -45,7 +49,15 @@ def identity(path):
     if (uri.scheme != 'https' or uri.hostname != 'www.lego.com' or
             not re.fullmatch(r'\d{4,7}', number) or not uri.path.endswith('-'+number) or
             product.get('brand', {}).get('name') not in ('LEGO®', 'LEGO')):
-        raise ValueError(f'Unmatched official identity in {path.name}')
+        raise ValueError('Unmatched official identity')
+    return product
+
+
+def identity(path):
+    parser = OfficialPage()
+    parser.feed(path.read_text())
+    product = official_product(parser)
+    number, url = str(product['productId']), product['@id']
     return number, product['name'], url
 
 
