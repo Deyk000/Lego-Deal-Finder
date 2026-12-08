@@ -121,3 +121,5 @@ Each row gives the objective, implementation scope, dependency, acceptance check
 Recovery checkpoint: restored 7a027d3 and its tags in a separate checkout. The legacy workspace is separately backed up. T04.01 and T05.01 remain the active work.
 
 Refresh priority checkpoint: bounded due refreshes precede discovery across COMSED, Ozone and Bricks.bg. Keep measuring due lag and candidate dispositions. Push and scanner verification follow.
+
+Push checkpoint: event selection, opt-in, queue, freshness recheck and receipt handling implemented. Physical delivery and tap verification are pending credentials and hardware.

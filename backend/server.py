@@ -6,7 +6,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
 
-from . import wishlist
+from . import push, wishlist
 from .catalogue import active_sets
 from .database import initialize_database
 
@@ -27,14 +27,18 @@ class Handler(BaseHTTPRequestHandler):
         self.send_json(HTTPStatus.CREATED, {'token':wishlist.register()})
 
     def do_PUT(self):
-        if self.path != '/wishlist' or self.headers.get('Content-Type') != 'application/json':
+        if self.path not in ('/wishlist','/push/device') or self.headers.get('Content-Type') != 'application/json':
             return self.send_json(HTTPStatus.NOT_FOUND, {'error':'not_found'})
         try:
             size = int(self.headers.get('Content-Length','0'))
             if not 0 < size <= 20000:
                 raise ValueError('Invalid request size')
             token = self.headers.get('Authorization','').removeprefix('Bearer ')
-            revision = wishlist.replace(token,json.loads(self.rfile.read(size)))
+            body=json.loads(self.rfile.read(size))
+            if self.path=='/push/device':
+                push.register(token,body)
+                return self.send_json(HTTPStatus.OK, {'registered':body['expo_token'] is not None} if 'expo_token' in body else {'registered':False})
+            revision = wishlist.replace(token,body)
         except PermissionError:
             return self.send_json(HTTPStatus.UNAUTHORIZED, {'error':'invalid_device'})
         except (ValueError, UnicodeError):

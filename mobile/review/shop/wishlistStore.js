@@ -6,6 +6,22 @@ const KEY='brickwatch.wishlist.v1';
 const DEVICE='brickwatch.watch-device.v1';
 const empty={revision:0,entries:{}};
 
+let registration;
+export async function watchDevice(base){
+  const token=await AsyncStorage.getItem(DEVICE);
+  if(token)return token;
+  if(!registration){
+    registration=(async()=>{
+      const response=await fetch(base+'/wishlist/device',{method:'POST',headers:{'Content-Type':'application/json'}});
+      if(!response.ok)throw Error('Device unavailable');
+      const value=(await response.json()).token;
+      await AsyncStorage.setItem(DEVICE,value);
+      return value;
+    })().finally(()=>{registration=null;});
+  }
+  return registration;
+}
+
 export function useWishlist(review){
   const [data,setData]=useState(empty),[ready,setReady]=useState(false);
   const pending=useRef([]),writes=useRef(Promise.resolve()),token=useRef(null);
@@ -40,14 +56,8 @@ export function useWishlist(review){
     let retry;
     async function sync(){
       try{
-        token.current ||= await AsyncStorage.getItem(DEVICE);
+        token.current ||= await watchDevice(base);
         if(controller.signal.aborted)return;
-        if(!token.current){
-          const response=await fetch(base+'/wishlist/device',{method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal});
-          if(!response.ok)throw Error('Device unavailable');
-          token.current=(await response.json()).token;
-          await AsyncStorage.setItem(DEVICE,token.current);
-        }
         const items=Object.entries(data.entries).map(([number,item])=>({
           number,target_cents:item.target==null?null:Math.round(item.target*100),alerts_enabled:!!item.alert,
         }));

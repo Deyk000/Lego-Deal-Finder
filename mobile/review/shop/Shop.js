@@ -7,6 +7,8 @@ import Scanner from './Scanner';
 import {catalogue,initialSaved,initialTargets} from './fixtures';
 import {liveProducts} from './liveData';
 import {useWishlist} from './wishlistStore';
+import {changePush,listenForPush,pushSupported} from './devicePush';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {dark,IconButton,Label,light,row,ShopContext,spread,Tap} from './ui';
 
 const review=process.env.EXPO_PUBLIC_DESIGN_REVIEW==='1';
@@ -19,6 +21,13 @@ function Shop(){
   const targets=review?reviewTargets:Object.fromEntries(Object.entries(wishlist).map(([id,item])=>[id,item.target]));
   const alerts=review?reviewAlerts:Object.fromEntries(Object.entries(wishlist).map(([id,item])=>[id,item.alert]));
   const [target,setTarget]=useState(null),[value,setValue]=useState(''),[error,setError]=useState(false);
+  const [pushPrefs,setPushPrefs]=useState({enabled:false,restocks:false}),[pushError,setPushError]=useState(false);
+  const [pushBusy,setPushBusy]=useState(false),[jump,setJump]=useState(null);
+  useEffect(()=>{
+    if(review||!pushSupported)return;
+    AsyncStorage.getItem('brickwatch.push.v1').then(value=>{if(value)setPushPrefs(JSON.parse(value));}).catch(()=>{});
+    return listenForPush(setJump);
+  },[]);
   const [items,setItems]=useState([]),[clock,tick]=useState(Date.now),[issue,setIssue]=useState(false);
   useEffect(()=>{
     if(review)return;
@@ -47,6 +56,20 @@ function Shop(){
   const products=review?catalogue:liveProducts(items,clock);
   const active=review?products.filter(m=>m.usStatus!=='Retired Product'&&m.price!==null):products;
   const byId=id=>products.find(m=>m.id===id) || (wishlist[id] ? {...wishlist[id].product,price:null,history:[],offers:[]} : null);
+  useEffect(()=>{
+    const match=jump&&byId(jump);
+    if(match){setTab('Browse');open(match);setJump(null);}
+  },[jump,items,wishlist]);
+  async function savePush(prefs){
+    if(pushBusy)return;
+    setPushBusy(true);setPushError(false);
+    try{
+      await changePush(prefs.enabled,prefs.restocks);
+      await AsyncStorage.setItem('brickwatch.push.v1',JSON.stringify(prefs));
+      setPushPrefs(prefs);
+    }catch{setPushError(true);}
+    finally{setPushBusy(false);}
+  }
   const currentDetail=detail&&(review?detail:byId(detail.id)||{...detail,price:null,offers:[]});
   const p=night?dark:light, tr=(en,bul)=>bg?bul:en;
   const money=n=>new Intl.NumberFormat(bg?'bg-BG':'en-IE',{style:'currency',currency:'EUR'}).format(n);
@@ -90,7 +113,9 @@ function Shop(){
       {panel==='settings'?<><Tap label="Theme" onPress={()=>theme(!night)}><Label>{tr('Appearance','Тема')}　{night?tr('Dark','Тъмна'):tr('Light','Светла')}</Label></Tap><Tap label="Language" onPress={()=>language(!bg)}><Label>{tr('Language','Език')}　{bg?'Български':'English'}</Label></Tap></>:
        panel==='target'?<><Label>{target.name}</Label><TextInput accessibilityLabel="Target amount" keyboardType="decimal-pad" value={value} onChangeText={setValue} style={{fontSize:20,color:p.ink,backgroundColor:p.soft,borderRadius:6,padding:12}}/>
        {error&&<Label>{tr('Enter a positive euro amount','Въведи положителна сума в евро')}</Label>}<Tap label="Save target" onPress={apply} style={{alignItems:'center',backgroundColor:p.active,borderRadius:7}}><Label weight="600" color={p.bg}>{tr('Save target','Запази целта')}</Label></Tap></>:
-       <Label color={p.muted}>{tr('No new alerts','Няма нови известия')}</Label>}</View></View>}
+       (!review&&pushSupported?<><Tap label="Device alerts" onPress={()=>savePush({...pushPrefs,enabled:!pushPrefs.enabled})}><Label>{pushPrefs.enabled?tr('Disable device alerts','Изключи известията'):tr('Enable device alerts','Включи известията')}</Label></Tap>
+       {pushPrefs.enabled&&<Tap label="Restock alerts" onPress={()=>savePush({...pushPrefs,restocks:!pushPrefs.restocks})}><Label>{pushPrefs.restocks?tr('Restock alerts on','Известия при зареждане вкл.'):tr('Restock alerts off','Известия при зареждане изкл.')}</Label></Tap>}
+       {pushError&&<Label color={p.muted}>{tr('Could not update push notifications','Известията не бяха обновени')}</Label>}</>:<Label color={p.muted}>{tr('No new alerts','Няма нови известия')}</Label>)}</View></View>}
     </SafeAreaView></ShopContext.Provider>;
 }
 export default function ShoppingReview(){return <SafeAreaProvider><Shop/></SafeAreaProvider>;}

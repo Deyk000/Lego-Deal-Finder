@@ -1,0 +1,7 @@
+# Push setup
+
+Use an Expo development build or a signed production build. Set `EXPO_PUBLIC_BRICKWATCH_API_URL` to the HTTPS API and `EXPO_PUBLIC_EAS_PROJECT_ID` to the real EAS project UUID before bundling. Configure FCM v1 credentials for the Android application and APNs credentials if shipping iOS. The Notifications panel enrolls a device only after the user grants permission. Expo Go and the browser preview are not push acceptance environments.
+
+Run `BRICKWATCH_PUSH_ENABLED=1 python3 -m backend.push_worker` beside the API and refresh processes after credentials are provisioned. Set `EXPO_ACCESS_TOKEN` through a private environment file when using Expo push security. Keep one push worker per SQLite database. Tokens, receipt IDs and watch preferences are runtime data.
+
+Targets trigger on reaching the saved price. A meaningful drop is at least 10% and €2 versus the prior verified observation. Recorded lows require seven other tracked days in the last 30 days. Restocks are optional and require prior direct out-of-stock evidence. One event per set and device per 24 hours limits duplication. Just before dispatch, the worker rechecks that the same price is still the best fully eligible offer and that the preference is current. Explicit provider throttling can be retried. Ambiguous submissions are logged and are not resent automatically. A provider receipt means the provider accepted the push. Device display and background tap behaviour require hardware verification.

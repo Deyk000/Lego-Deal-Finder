@@ -10,6 +10,8 @@ Approved Deals shows labelled retailer comparisons and verified regional LEGO li
 
 Refresh priority checkpoint: due verified stock blocks lower-priority discovery. Bricks.bg homepage links enter a persisted exact-match queue. The standard COMSED campaign rule accepts a verified automatic price where the only restriction is no coupon stacking. Next action: verify push event creation, freshness checks and receipt tracking locally.
 
+Push now has a standalone opt-in Expo worker, token enrollment, event deduplication, stock revalidation and tickets/receipts. See PUSH.md. No Expo credentials or physical device are configured. Next action: connect scanner lookups to canonical identities including unavailable sets, then verify private database restore.
+
 Run python3 -m unittest discover -s tests -v, python3 scripts/check_continuity.py and python3 -m backend.database. Start python3 -m backend.server and GET /catalogue. Use python3 -m backend.diagnostics to inspect local coverage. See README.md for importer commands. The tests cover identical replays, conflicts, expiry, order-independent import, regional redirects, store shortages, retirement and cheapest-offer fallback. Physical-device appearance, camera, gallery, native OCR and push delivery remain unverified.
 
 GitHub accepted reads at the base revision. Git push --dry-run returned HTTP 403. No remote development branch or pull request was verified. Resume from the local feature branch until write access is available.
