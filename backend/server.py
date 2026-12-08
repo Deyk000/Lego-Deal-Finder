@@ -6,11 +6,41 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
 
+from . import wishlist
 from .catalogue import active_sets
 from .database import initialize_database
 
 
 class Handler(BaseHTTPRequestHandler):
+    def send_json(self, status, body):
+        payload = json.dumps(body).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(payload)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(payload)
+
+    def do_POST(self):
+        if self.path != '/wishlist/device' or self.headers.get('Content-Type') != 'application/json':
+            return self.send_json(HTTPStatus.NOT_FOUND, {'error':'not_found'})
+        self.send_json(HTTPStatus.CREATED, {'token':wishlist.register()})
+
+    def do_PUT(self):
+        if self.path != '/wishlist' or self.headers.get('Content-Type') != 'application/json':
+            return self.send_json(HTTPStatus.NOT_FOUND, {'error':'not_found'})
+        try:
+            size = int(self.headers.get('Content-Length','0'))
+            if not 0 < size <= 20000:
+                raise ValueError('Invalid request size')
+            token = self.headers.get('Authorization','').removeprefix('Bearer ')
+            revision = wishlist.replace(token,json.loads(self.rfile.read(size)))
+        except PermissionError:
+            return self.send_json(HTTPStatus.UNAUTHORIZED, {'error':'invalid_device'})
+        except (ValueError, UnicodeError):
+            return self.send_json(HTTPStatus.BAD_REQUEST, {'error':'invalid_wishlist'})
+        self.send_json(HTTPStatus.OK, {'revision':revision})
+
     def do_GET(self):
         if urlsplit(self.path).path == "/health":
             status, body = HTTPStatus.OK, {"status": "ok"}
@@ -25,13 +55,7 @@ class Handler(BaseHTTPRequestHandler):
                 status, body = HTTPStatus.BAD_REQUEST, {"error": "invalid_page"}
         else:
             status, body = HTTPStatus.NOT_FOUND, {"error": "not_found"}
-        payload = json.dumps(body).encode()
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json")
-        self.send_header("Content-Length", str(len(payload)))
-        self.send_header("Cache-Control", "no-store")
-        self.end_headers()
-        self.wfile.write(payload)
+        self.send_json(status, body)
 
 
 if __name__ == "__main__":

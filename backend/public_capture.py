@@ -9,7 +9,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 from urllib.robotparser import RobotFileParser
 
 AGENT = 'Brickwatch/1.0 (personal LEGO price tracker)'
-HOSTS = {'comsed.net', 'www.lego.com', 'brickset.com', 'www.ozone.bg'}
+HOSTS = {'comsed.net', 'www.lego.com', 'brickset.com', 'www.ozone.bg', 'bricks.bg'}
 MAX_BYTES = 24 * 1024 * 1024
 
 

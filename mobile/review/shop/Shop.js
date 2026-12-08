@@ -6,13 +6,18 @@ import {Browse,Deals,Details,Home,Wishlist} from './Screens';
 import Scanner from './Scanner';
 import {catalogue,initialSaved,initialTargets} from './fixtures';
 import {liveProducts} from './liveData';
+import {useWishlist} from './wishlistStore';
 import {dark,IconButton,Label,light,row,ShopContext,spread,Tap} from './ui';
 
 const review=process.env.EXPO_PUBLIC_DESIGN_REVIEW==='1';
 const tabs=[['Home','Начало',House,Home],['Browse','Каталог',Grid2X2,Browse],['Scan','Сканирай',ScanLine,null],['Deals','Оферти',Tag,Deals],['Wishlist','Любими',Heart,Wishlist]];
 function Shop(){
   const [night,theme]=useState(false),[bg,language]=useState(false),[tab,setTab]=useState('Home'),[detail,open]=useState(null),[scan,setScan]=useState(false);
-  const [panel,setPanel]=useState(''),[saved,setSaved]=useState(initialSaved),[targets,setTargets]=useState(initialTargets),[alerts,setAlerts]=useState(review?{'10311':true,'75375':true}:{});
+  const [panel,setPanel]=useState(''),[reviewSaved,setSaved]=useState(initialSaved),[reviewTargets,setTargets]=useState(initialTargets),[reviewAlerts,setAlerts]=useState(review?{'10311':true,'75375':true}:{});
+  const [wishlist,updateWishlist]=useWishlist(review);
+  const saved=review?reviewSaved:Object.keys(wishlist);
+  const targets=review?reviewTargets:Object.fromEntries(Object.entries(wishlist).map(([id,item])=>[id,item.target]));
+  const alerts=review?reviewAlerts:Object.fromEntries(Object.entries(wishlist).map(([id,item])=>[id,item.alert]));
   const [target,setTarget]=useState(null),[value,setValue]=useState(''),[error,setError]=useState(false);
   const [items,setItems]=useState([]),[clock,tick]=useState(Date.now),[issue,setIssue]=useState(false);
   useEffect(()=>{
@@ -41,17 +46,31 @@ function Shop(){
   },[]);
   const products=review?catalogue:liveProducts(items,clock);
   const active=review?products.filter(m=>m.usStatus!=='Retired Product'&&m.price!==null):products;
-  const byId=id=>products.find(m=>m.id===id);
+  const byId=id=>products.find(m=>m.id===id) || (wishlist[id] ? {...wishlist[id].product,price:null,history:[],offers:[]} : null);
   const currentDetail=detail&&(review?detail:byId(detail.id)||{...detail,price:null,offers:[]});
   const p=night?dark:light, tr=(en,bul)=>bg?bul:en;
   const money=n=>new Intl.NumberFormat(bg?'bg-BG':'en-IE',{style:'currency',currency:'EUR'}).format(n);
   const go=t=>{setPanel('');if(t==='Scan'){setScan(true);return;}setTab(t);open(null);};
-  const toggle=id=>setSaved(items=>items.includes(id)?items.filter(v=>v!==id):[...items,id]);
-  const toggleAlert=id=>setAlerts(old=>({...old,[id]:!old[id]}));
+  const snapshot=m=>({id:m.id,name:m.name,theme:m.theme,photos:m.photos,gtin:m.gtin});
+  const toggle=id=>{
+    if(review){setSaved(items=>items.includes(id)?items.filter(v=>v!==id):[...items,id]);return;}
+    const product=byId(id);
+    if(!product)return;
+    updateWishlist(entries=>{
+      if(entries[id]){const next={...entries};delete next[id];return next;}
+      return {...entries,[id]:{product:snapshot(product)}};
+    });
+  };
+  const toggleAlert=id=>{
+    if(review){setAlerts(old=>({...old,[id]:!old[id]}));return;}
+    updateWishlist(entries=>entries[id]?{...entries,[id]:{...entries[id],alert:!entries[id].alert}}:entries);
+  };
   const edit=m=>{setTarget(m);setValue(targets[m.id]?.toString()||'');setError(false);setPanel('target');};
   const apply=()=>{const normalized=value.trim().replace(',','.');
     if(!/^\d{1,6}(\.\d{1,2})?$/.test(normalized)||Number(normalized)<=0){setError(true);return;}
-    setTargets(old=>({...old,[target.id]:Number(normalized)}));setSaved(old=>old.includes(target.id)?old:[...old,target.id]);setPanel('');};
+    if(review){setTargets(old=>({...old,[target.id]:Number(normalized)}));setSaved(old=>old.includes(target.id)?old:[...old,target.id]);}
+    else updateWishlist(entries=>({...entries,[target.id]:{...entries[target.id],product:snapshot(target),target:Number(normalized)}}));
+    setPanel('');};
   return <ShopContext.Provider value={{p,tr,money,go,open,saved,toggle,targets,alerts,toggleAlert,edit,active,byId,products,review,issue}}>
     <SafeAreaView style={{flex:1,backgroundColor:p.bg}}><StatusBar barStyle={night?'light-content':'dark-content'}/>
     {!scan&&<View style={{...spread,paddingHorizontal:14,minHeight:52}}>

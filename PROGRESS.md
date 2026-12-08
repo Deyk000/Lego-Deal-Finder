@@ -35,3 +35,5 @@ COMSED now has a standalone, rate-limited SQLite worker. The live first pass mat
 The scheduler surpassed 20 eligible COMSED sets across multiple themes. Ozone passed exact-set, seller, visible price, stock, add-to-cart and delivery checks for Bonsai Tree and now refreshes from the same worker. An overly old cached Ozone response was excluded. The approved screens consume the retailer offers, and the API exposes recorded daily lows using original observation dates.
 
 Added repeatable COMSED candidate accounting with separate categories for untouched, attempted, explicit retirement or stock exclusion, identity mismatch, expired evidence and unresolved orderability. The discovery queue was still running. Unknown categories do not imply retirement or no stock.
+
+COMSED audit ran against 647 sitemap candidates. Ozone automatically discovered and enrolled additional live products. Bricks.bg supplied three verified comparisons; Hippoland and eMAG remained excluded. The Deals and Wishlist flows passed at 320 and 390 CSS px, including removal of an unavailable set from the live catalogue while its wishlist record and alert preference survived reload.

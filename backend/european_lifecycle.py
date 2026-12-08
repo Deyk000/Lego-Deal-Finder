@@ -57,7 +57,7 @@ def corroborate(official, url, catalogue, checked):
                     brickset_url=match[0], brickset_sha256=hashlib.sha256(catalogue).hexdigest(),
                     image=photograph, image_reviewed=True, catalogue_theme=field('Theme'),
                     theme=evidence.get('theme') or field('Theme'),
-                    theme_source='LEGO' if evidence.get('theme') else 'Brickset')
+                    theme_source='LEGO' if evidence.get('theme') else 'Brickset', themed_pricing_reviewed=True)
     return number, region, lifecycle or 'active', status, evidence
 
 

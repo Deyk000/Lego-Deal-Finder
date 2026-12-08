@@ -18,7 +18,7 @@ from xml.etree import ElementTree
 from . import european_lifecycle, lego_registry, lifecycle
 from .database import migrate
 from .public_capture import MAX_BYTES, PublicCapture
-from .retailers import comsed, ozone_live
+from .retailers import bricks_live, comsed, ozone_live
 
 SHOP_MAP = 'https://comsed.net/sitemap_products.xml'
 LEGO_MAP = 'https://www.lego.com/sitemap-productPage-en-DE0.xml'
@@ -122,7 +122,7 @@ class Worker:
                 (number, now+14400)).fetchone()
         if latest:
             data = json.loads(latest[0])
-            if data.get('basis') == 'european_release_and_official_sale' and data.get('theme_source'):
+            if data.get('basis') == 'european_release_and_official_sale' and data.get('themed_pricing_reviewed'):
                 return data['gtin']
         official, final, checked = self.capture.get(lego_url)
         result, _ = lifecycle.inspect(official, final)
@@ -227,38 +227,40 @@ class Worker:
                 db.execute('UPDATE ozone_schedule SET due=?,failures=?,result=? WHERE url=?',
                            (due,failures,result[:250],url))
 
-    def refresh_ozone(self, now):
+    def refresh_enrolled(self, now, source, host, adapter):
         with closing(sqlite3.connect(self.database)) as db:
             listings = db.execute("""SELECT l.url,l.set_number FROM listing l JOIN data_source s ON s.id=l.source_id
-                                   WHERE s.source_key='ozone' AND s.enabled=1""").fetchall()
+                                   WHERE s.source_key=? AND s.enabled=1""", (source,)).fetchall()
         for url, number in listings:
-            if self.host_due('www.ozone.bg') > now:
+            if self.host_due(host) > now:
                 break
-            key = 'ozone:' + url
+            key = source+':' + url
             due, failures = self.state(key)
             if due > now:
                 continue
             try:
                 raw, final, checked = self.capture.get(url, 4 * 1024 * 1024)
                 if final != url or checked <= now-3600:
-                    raise ValueError('Ozone capture is stale or points to a different listing')
-                state, _ = ozone_live.record(self.database, raw, final, number, checked)
+                    raise ValueError('Retailer capture is stale or points to a different listing')
+                state, _ = adapter.record(self.database, raw, final, number, checked)
                 self.mark(key, max(now+300, checked+2400), 0, state)
-                LOG.info('Ozone %s %s', number, state)
+                LOG.info('%s %s %s', source, number, state)
             except (OSError, ValueError, KeyError, TypeError) as error:
                 self.mark(key, now+backoff(failures), failures+1, str(error))
-                LOG.warning('Ozone %s deferred: %s', number, error)
+                LOG.warning('%s %s deferred: %s', source, number, error)
 
     def run_due(self, limit=12):
         now = int(time.time())
         self.discover(now)
-        self.refresh_ozone(now)
+        self.refresh_enrolled(now,'ozone','www.ozone.bg',ozone_live)
+        self.refresh_enrolled(now,'bricks','bricks.bg',bricks_live)
         self.discover_ozone(now)
         self.enroll_ozone(now)
         with closing(sqlite3.connect(self.database)) as db:
             pending = db.execute("""SELECT url,number,lego_url,failures FROM comsed_schedule
                                     WHERE due<=? ORDER BY CASE result WHEN 'verified in stock' THEN 0
                                         ELSE 1 END,due,rowid LIMIT ?""", (now,limit)).fetchall()
+        processed = 0
         for url, number, lego_url, failures in pending:
             now = int(time.time())
             if self.host_due('comsed.net') > now:
@@ -273,6 +275,8 @@ class Worker:
                 db.execute('UPDATE comsed_schedule SET due=?,failures=?,last_checked=coalesce(?,last_checked),result=? WHERE url=?',
                            (due, failures, checked, result[:250], url))
             LOG.info('%s %s', number, result)
+            processed += 1
+        return processed
 
 
 def main():
@@ -290,10 +294,10 @@ def main():
             parser.exit(1, 'COMSED worker already owns this database\n')
         worker = Worker(args.database)
         while True:
-            worker.run_due(args.batch)
+            processed = worker.run_due(args.batch)
             if args.once:
                 return
-            time.sleep(20)
+            time.sleep(3 if processed == args.batch else 20)
 
 
 if __name__ == '__main__':

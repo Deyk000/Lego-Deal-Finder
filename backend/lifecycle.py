@@ -67,8 +67,11 @@ def inspect(raw, final_url):
                                                   category.get('url') or '') else None
     list_price = variant.get('listPrice') or {}
     cents = list_price.get('centAmount')
-    list_price_eur_cents = cents if (list_price.get('currencyCode') == 'EUR' and type(cents) is int and cents>0
-                                    and locale in ('en-de','en-ie')) else None
+    structured_offer = product.get('offers') or {}
+    same_currency = ((variant.get('price') or {}).get('currencyCode') == 'EUR'
+                     and isinstance(structured_offer,dict) and structured_offer.get('priceCurrency') == 'EUR')
+    list_price_eur_cents = cents if (list_price.get('currencyCode', 'EUR') == 'EUR' and same_currency
+                                    and type(cents) is int and cents>0 and locale in ('en-de','en-ie')) else None
     result = number, locale[-2:].upper(), lifecycle, code, json.dumps(
         dict(sku=sku, label=label, flags=flags, canAddToBag=attrs.get('canAddToBag'), theme=theme, list_price_eur_cents=list_price_eur_cents), sort_keys=True)
     return result, product

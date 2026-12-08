@@ -68,13 +68,23 @@ export function Deals(){
       <View style={spread}><Label color={p.down} size={14} weight="600">{tr('Save','Спестяваш')} {money(m.savings)}</Label>{m.history.length>1&&<View style={{...row,gap:6}}><Label color={p.muted} size={12}>{tr('30 days','30 дни')}</Label><Spark values={m.history}/></View>}</View>
     </Tap>)}</>;
 }
+function Movement({product,review}){
+  const {p,tr,money}=useShop();
+  const day=new Date().toISOString().slice(0,10);
+  const prior=review?(product.history.length>1?product.history[0]:null)
+    :product.observationDays?.flatMap((date,index)=>date<day?[product.history[index]]:[]).at(-1);
+  if(prior==null || product.price==null)return null;
+  const change=product.price-prior;
+  if(change===0)return null;
+  return <Label size={12} color={change<0?p.down:p.muted}>{change<0?'↓':'↑'} {money(Math.abs(change))} · {review?tr('30 days','30 дни'):tr('vs previous tracked day','спрямо последния следен ден')}</Label>;
+}
 export function Wishlist(){
   const {tr,p,saved,targets,alerts,toggleAlert,edit,open,money,go,byId,review}=useShop();
   return <><Heading right={<Label color={p.muted}>{saved.length}</Label>}>{tr('Wishlist','Любими')}</Heading>
     {saved.map(id=>{const m=byId(id)||{id,name:'#'+id,theme:'LEGO',photos:[],price:null,history:[],offers:[]},on=alerts[id];return <View key={id} style={{paddingVertical:12,borderTopWidth:1,borderColor:p.line,gap:8}}>
       <View style={{...row,gap:12}}><Tap label={m.name} onPress={()=>open(m)}><ImagePlate product={m} height={86} style={{width:88}}/></Tap>
       <View style={{flex:1,gap:4}}><Label size={12} color={p.muted}>{m.theme}</Label><Tap label={'#'+id} onPress={()=>open(m)} style={{minHeight:44}}><Label size={17} weight="600">{m.name}</Label></Tap>
-      {m.price!==null?<View style={{...row,gap:8,flexWrap:'wrap'}}><Money amount={m.price} size={18}/>{m.history.length>1&&<Label size={12} color={p.down}>↓ {money(m.history[0]-m.price)} · {tr('30 days','30 дни')}</Label>}</View>:<Label color={p.muted}>{review?tr('Retired · no active offer','Спрян · няма активна оферта'):tr('No verified offer','Няма потвърдена оферта')}</Label>}</View><Save product={m}/></View>
+      {m.price!==null?<View style={{...row,gap:8,flexWrap:'wrap'}}><Money amount={m.price} size={18}/><Movement product={m} review={review}/></View>:<Label color={p.muted}>{review?tr('Retired · no active offer','Спрян · няма активна оферта'):tr('No verified offer','Няма потвърдена оферта')}</Label>}</View><Save product={m}/></View>
       <View style={{...spread,backgroundColor:p.soft,borderRadius:6,paddingHorizontal:10}}><Tap label={'Target '+id} onPress={()=>edit(m)}><Label size={14}>{tr('Target','Целева цена')}  <Label size={14} weight="600">{targets[id]!=null?money(targets[id]):tr('Set price','Добави')}</Label></Label></Tap>
       <IconButton label={(on?'Disable alert ':'Enable alert ')+id} icon={on?Bell:BellOff} onPress={()=>toggleAlert(id)} color={on?p.accent:p.muted}/></View><Label size={13} color={p.muted}>{m.price!==null&&targets[id]!=null?(m.price<=targets[id]?tr('Target reached','Целта е достигната'):money(m.price-targets[id])+' '+tr('above target','над целта'))+' · ':''}{on?tr('Alerts on','Известия вкл.'):tr('Alerts off','Известия изкл.')}</Label></View>;})}
     {!saved.length&&<View style={{gap:15,paddingVertical:24}}><Heart color={p.muted}/><Label weight="600">{tr('Save sets to track their prices','Запази комплекти, за да следиш цените')}</Label><Tap label="Browse" onPress={()=>go('Browse')}><Label color={p.accent}>{tr('Browse sets','Разгледай комплекти')}</Label></Tap></View>}</>;
