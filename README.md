@@ -41,3 +41,12 @@ The local API serves GET /catalogue?q=TEXT&limit=40&offset=0. Prices are EUR cen
 
 ## Move or back up this project
 Use [the portability guide](BACKUP.md) for the exact-history personal restore and separate private-GitHub upload. The canonical checkout contains personal-use media throughout its Git history.
+
+### Regional lifecycle and discovery
+Use permitted original HTML captures. Supply the final product URL after redirects, the actual capture time and its original expiry as UTC Unix seconds. Register the product with backend.lego_registry first. Replays use identical dates. The importer supports official single-variant pages and caps evidence validity at 24 hours. Shorten this window when source freshness warrants it. The CLI reports market, lifecycle interpretation and the original store status code.
+
+    python3 -m backend.lifecycle PAGE FINAL_URL CHECKED VALID_UNTIL --database var/brickwatch.sqlite3
+    python3 -m backend.discovery COLLECTION_PAGE FINAL_COLLECTION_URL
+    python3 -m backend.diagnostics --database var/brickwatch.sqlite3
+
+Discovery emits distinct official product URLs found in the supplied regional category or theme page. Register candidates only after exact identity and product-type verification. Diagnostics reads the local database and reports registry size, Bulgarian evidence, source observation times, eligible sets and each listing's first exclusion reason. Scheduled intake and market-wide coverage remain open.

@@ -23,12 +23,12 @@ class LifecycleTests(unittest.TestCase):
                 ('00001','standard','Fixture',NULL,NULL,'test','active','legacy',0,9999999999)""")
 
     def capture(self, label='Available now', code='E_AVAILABLE', buy=True, region='BG',
-                age=100, ttl=200, flags=(), final_region=None, ref='123', locale=None):
+                age=100, ttl=200, flags=None, final_region=None, ref='123', locale=None):
         url = f'https://www.lego.com/en-{region.lower()}/product/fixture-00001'
         path = url.split('.com')[1]
         product = {'@type': 'Product', 'productId': '00001', 'sku': '123',
                    '@id': url, 'brand': {'name': 'LEGO'}}
-        attrs = dict(availabilityText=label, availabilityStatus=code, canAddToBag=buy, featuredFlags=flags)
+        attrs = dict(availabilityText=label, availabilityStatus=code, canAddToBag=buy, featuredFlags=([{'key': 'new'}] if flags is None else flags))
         cache = {'SingleVariantProduct:fixture': dict(productCode='00001', pdpPath=path,
                                                      variant={'__ref': f'ProductVariant:{ref}'}),
                  'ProductVariant:123': dict(sku='123', attributes=attrs)}
@@ -65,6 +65,7 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual(self.state(), {'BG': 'unknown'})
 
     def test_store_shortage_is_independent(self):
+        self.capture(flags=[])
         self.capture('Temporarily out of stock', 'TEMP', False)
         self.assertEqual(self.state(), {})
         self.capture(flags=[{'label': 'Retiring soon'}], age=60)

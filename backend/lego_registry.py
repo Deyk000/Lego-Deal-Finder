@@ -12,16 +12,18 @@ from .database import migrate
 
 
 class OfficialPage(HTMLParser):
-    def __init__(self):
+    def __init__(self, *, include_page_state=False):
         super().__init__()
+        self.include_page_state = include_page_state
         self.documents = []
         self.buffer = None
         self.page_state = None
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
-        if tag == 'script' and (attrs.get('type') == 'application/ld+json' or attrs.get('id') == '__NEXT_DATA__'):
-            self.is_state = attrs.get('id') == '__NEXT_DATA__'
+        state_script = self.include_page_state and attrs.get('id') == '__NEXT_DATA__'
+        if tag == 'script' and (attrs.get('type') == 'application/ld+json' or state_script):
+            self.is_state = state_script
             self.buffer = []
 
     def handle_data(self, data):

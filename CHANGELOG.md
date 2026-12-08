@@ -9,3 +9,4 @@ Added the three opt-in design alternatives, source credits, rendered screenshots
 Fourth shopping direction completed for private visual review. Added full-size EN/BG captures, dark examples, empty and insufficient-history states, and a complete price comparison and history view. Improved the scanner viewport, narrow search hint and detail scroll restoration. Preserved the first review at visual-review-01.
 Approved design preserved. Refined preview controls, introduced the official registry, eligible catalogue endpoint and idempotent Ozone archive observations.
 Prepared separate exact-history recovery and GitHub-safe source backups with restoration, access verification and non-force push instructions.
+Added dated regional lifecycle imports, conflict and expiry handling in catalogue queries, official collection candidate discovery and developer-side eligibility diagnostics.

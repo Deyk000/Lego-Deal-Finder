@@ -14,7 +14,7 @@ from .lego_registry import OfficialPage, official_product
 
 
 def extract(raw, final_url):
-    parser = OfficialPage()
+    parser = OfficialPage(include_page_state=True)
     parser.feed(raw.decode('utf-8'))
     product = official_product(parser)
     number = str(product['productId'])
@@ -40,10 +40,11 @@ def extract(raw, final_url):
     code = attrs['availabilityStatus']
     flags = attrs.get('featuredFlags', [])
     # Only product-scoped English labels currently have reviewed semantics.
-    lifecycle = None
+    lifecycle = 'unknown'
     if locale.startswith('en-'):
         retiring = any(isinstance(flag, dict) and flag.get('label', '').casefold() == 'retiring soon'
                        for flag in flags)
+        new_release = any(isinstance(flag, dict) and flag.get('key') == 'new' for flag in flags)
         if code == 'R_RETIRED' or label == 'Retired Product':
             lifecycle = 'retired' if (code, label) == ('R_RETIRED', 'Retired Product') else 'unknown'
             if retiring or attrs.get('canAddToBag') is True:
@@ -52,8 +53,11 @@ def extract(raw, final_url):
             lifecycle = 'unknown' if retiring or attrs.get('canAddToBag') else 'upcoming'
         elif retiring or label.casefold() == 'retiring soon':
             lifecycle = 'retiring_soon'
-        elif label == 'Available now' and attrs.get('canAddToBag') is True and code == 'E_AVAILABLE':
+        elif new_release and label == 'Available now' and attrs.get('canAddToBag') is True and code == 'E_AVAILABLE':
             lifecycle = 'active'
+        elif code in ('G_BACKORDER', 'F_BACKORDER_FOR_DATE') or label in (
+                'Temporarily out of stock', 'Available now', 'Sold out'):
+            lifecycle = None  # Store availability alone supplies no lifecycle assertion.
     return number, locale[-2:].upper(), lifecycle, code, json.dumps(
         dict(sku=sku, label=label, flags=flags, canAddToBag=attrs.get('canAddToBag')), sort_keys=True)
 
