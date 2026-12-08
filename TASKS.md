@@ -34,6 +34,7 @@ Each row gives the objective, implementation scope, dependency, acceptance check
 | T03.02 | Implement representative working screens; Capture actual mobile screenshots | T03.01 | Run representative screens and inspect narrow-device screenshots in both languages and themes | DESIGN.md, docs/screenshots/ | In Progress | First review plus fourth-direction EN/BG, light/dark and narrow viewport sweep | Physical device still pending |
 | T03.03 | Establish the user review checkpoint | T03.02 | Record approval status and reference screenshots at the review checkpoint | DESIGN.md, docs/screenshots/ | Verified | owner approved the fourth direction; baseline retained | — |
 | T03.04 | Fourth direction and price-tracking review | T03.01 | Six full-size screen renders, EN/BG, narrow widths, light/dark and disclosure of fixture status | mobile/review/shop/, docs/screenshots/shop/ | Verified | all six screens at two widths, both languages and themes; bundles and fixture isolation checked | Visual approval pending |
+| T03.05 | Refine shopping comparisons and tracking controls | T03.04 | Exercise filters, sorting, targets and chart controls without changing navigation | mobile/review/shop | Completed | Chromium shopping interactions and header/navigation pixel regression passed | Live inputs depend on retailer integrations |
 
 ## Phase 04 — LEGO Catalogue and Product Imagery
 
