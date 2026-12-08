@@ -23,3 +23,5 @@ T04.01 importer subtask tested on three real US pages, including a Bulgarian URL
 ## 2026-12-08
 
 Restored repository history at 7a027d3 with 17 tags. The available older Node/Android application and its checks remain separate. The restored baseline passed all 10 unit tests, continuity validation and local SQLite migrations.
+
+Verified the COMSED capture importer on the 42234 listing. It independently checks canonical URLs, LEGO number, new EUR price, explicit stock and the cart control. The preserved real capture recorded an observed price of €49.90 and discovered 21 candidate IDs. Germany and Ireland show the same EU SKU, with no qualifying lifecycle assertion. The Bulgarian request redirected to the US. The catalogue still returns zero eligible offers. All 12 tests and continuity validation passed.
