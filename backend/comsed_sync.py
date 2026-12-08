@@ -110,7 +110,7 @@ class Worker:
                 (number, now+14400)).fetchone()
         if latest:
             data = json.loads(latest[0])
-            if data.get('basis') == 'european_release_and_official_sale':
+            if data.get('basis') == 'european_release_and_official_sale' and (data.get('image_reviewed') or data.get('image')):
                 return data['gtin']
         official, final, checked = self.capture.get(lego_url)
         result, _ = lifecycle.inspect(official, final)

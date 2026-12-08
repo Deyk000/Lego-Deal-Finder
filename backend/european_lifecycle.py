@@ -48,11 +48,14 @@ def corroborate(official, url, catalogue, checked):
     if released > datetime.fromtimestamp(checked, timezone.utc).date():
         raise ValueError('Launch date is still in the future')
     photograph = product.get('image', '')
-    if not re.fullmatch(r'https://www\.lego\.com/cdn/cs/set/assets/[^/]+/' + number + r'_[\w.-]+', photograph):
+    if not isinstance(photograph, str) or not re.fullmatch(
+        r'https://www\.lego\.com/cdn/cs/set/assets/[^/]+/(?:blt[0-9a-f]+-)?' + number + r'_[\w.-]+',
+        photograph
+    ):
         photograph = None
     evidence.update(basis='european_release_and_official_sale', gtin=ean[1], release_date=str(released),
                     brickset_url=match[0], brickset_sha256=hashlib.sha256(catalogue).hexdigest(),
-                    image=photograph, theme=field('Theme'))
+                    image=photograph, image_reviewed=True, theme=field('Theme'))
     return number, region, lifecycle or 'active', status, evidence
 
 
