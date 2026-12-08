@@ -129,3 +129,5 @@ Scanner and recovery checkpoint: exact canonical matching and production web con
 Full COMSED first pass completed. Retailer refresh health is measured with backend.refresh_health. Native test preparation is next.
 
 Device checkpoint: photo decoders, controlled Expo push test and internal APK profile implemented. Native APK creation and hardware testing remain blocked here. Deploy examples prepared locally without provisioning.
+
+Compared the master specification in FEATURE-AUDIT.md. Both mobile-web acceptance flows and isolated push registration/throttle HTTP checks passed. Remaining native and deployment gates are explicit.

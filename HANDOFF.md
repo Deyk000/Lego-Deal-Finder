@@ -20,6 +20,8 @@ Refresh benchmark: all COMSED candidates attempted; use python3 -m backend.refre
 
 Device test preparation: ANDROID-TEST.md records native SDK and EAS APK setup, private backend connectivity, scanner acceptance and controlled push. Photo input combines native OCR with Android barcode extraction. Unit tests cover exact candidates and independent decoder failure. The Cloud Gradle build stopped at dependency resolution and the SDK is incomplete. Next action: build via the documented native toolchain or an authorized EAS project, then test on Android hardware.
 
+Final audit and measured workload: FEATURE-AUDIT.md. No COMSED first attempts remain. Ozone still has repeated stale captures and its enrolment queue is unfinished; Bricks rotates category pages. The diagnostic private SQLite snapshot was restored. Exact next action: use ANDROID-TEST.md to link the authorized EAS project or supply the local native toolchain and private HTTPS API, then test on hardware before marking native acceptance complete.
+
 Run python3 -m unittest discover -s tests -v, python3 scripts/check_continuity.py and python3 -m backend.database. Start python3 -m backend.server and GET /catalogue. Use python3 -m backend.diagnostics to inspect local coverage. See README.md for importer commands. The tests cover identical replays, conflicts, expiry, order-independent import, regional redirects, store shortages, retirement and cheapest-offer fallback. Physical-device appearance, camera, gallery, native OCR and push delivery remain unverified.
 
 GitHub accepted reads at the base revision. Git push --dry-run returned HTTP 403. No remote development branch or pull request was verified. Resume from the local feature branch until write access is available.
