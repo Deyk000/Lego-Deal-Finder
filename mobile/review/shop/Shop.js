@@ -7,20 +7,36 @@ import Scanner from './Scanner';
 import {catalogue,initialSaved,initialTargets} from './fixtures';
 import {liveProducts} from './liveData';
 import {useWishlist} from './wishlistStore';
-import {changePush,listenForPush,pushSupported} from './devicePush';
+import {changePush,listenForPush,pushSupported,testPush} from './devicePush';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {dark,IconButton,Label,light,row,ShopContext,spread,Tap} from './ui';
 
 const review=process.env.EXPO_PUBLIC_DESIGN_REVIEW==='1';
 const tabs=[['Home','Начало',House,Home],['Browse','Каталог',Grid2X2,Browse],['Scan','Сканирай',ScanLine,null],['Deals','Оферти',Tag,Deals],['Wishlist','Любими',Heart,Wishlist]];
 function Shop(){
-  const [night,theme]=useState(false),[bg,language]=useState(false),[tab,setTab]=useState('Home'),[detail,open]=useState(null),[scan,setScan]=useState(false);
+  const [night,theme]=useState(false),[bg,language]=useState(false),[tab,setTab]=useState('Home'),[detail,setDetail]=useState(null),[scan,setScan]=useState(false);
   const [panel,setPanel]=useState(''),[reviewSaved,setSaved]=useState(initialSaved),[reviewTargets,setTargets]=useState(initialTargets),[reviewAlerts,setAlerts]=useState(review?{'10311':true,'75375':true}:{});
   const [wishlist,updateWishlist]=useWishlist(review);
   const saved=review?reviewSaved:Object.keys(wishlist);
   const targets=review?reviewTargets:Object.fromEntries(Object.entries(wishlist).map(([id,item])=>[id,item.target]));
   const alerts=review?reviewAlerts:Object.fromEntries(Object.entries(wishlist).map(([id,item])=>[id,item.alert]));
   const [target,setTarget]=useState(null),[value,setValue]=useState(''),[error,setError]=useState(false);
+  const [interests,setInterests]=useState([]),[interestsLoaded,setInterestsLoaded]=useState(false);
+  useEffect(()=>{
+    if(review)return;
+    AsyncStorage.getItem('brickwatch.interests.v1').then(value=>{
+      const stored=JSON.parse(value);
+      if(Array.isArray(stored))setInterests(stored.slice(0,20));
+    }).catch(()=>{}).finally(()=>setInterestsLoaded(true));
+  },[]);
+  useEffect(()=>{
+    if(interestsLoaded)AsyncStorage.setItem('brickwatch.interests.v1',JSON.stringify(interests)).catch(()=>{});
+  },[interests,interestsLoaded]);
+  const open=product=>{
+    setDetail(product);
+    if(!review && interestsLoaded && product?.price!=null)
+      setInterests(prior=>[{id:product.id,theme:product.theme},...prior.filter(item=>item.id!==product.id)].slice(0,20));
+  };
   const [pushPrefs,setPushPrefs]=useState({enabled:false,restocks:false}),[pushError,setPushError]=useState(false);
   const [pushBusy,setPushBusy]=useState(false),[jump,setJump]=useState(null);
   useEffect(()=>{
@@ -76,6 +92,13 @@ function Shop(){
     }).catch(()=>{});
     return ()=>controller.abort();
   },[jump]);
+  const [testStatus,setTestStatus]=useState(null);
+  async function requestPushTest(){
+    if(!active[0]||testStatus==='pending')return;
+    setTestStatus('pending');
+    try{await testPush(active[0].id);setTestStatus('queued');}
+    catch{setTestStatus('error');}
+  }
   async function savePush(prefs){
     if(pushBusy)return;
     setPushBusy(true);setPushError(false);
@@ -110,7 +133,7 @@ function Shop(){
     if(review){setTargets(old=>({...old,[target.id]:Number(normalized)}));setSaved(old=>old.includes(target.id)?old:[...old,target.id]);}
     else updateWishlist(entries=>({...entries,[target.id]:{...entries[target.id],product:snapshot(target),target:Number(normalized)}}));
     setPanel('');};
-  return <ShopContext.Provider value={{p,tr,money,go,open,saved,toggle,targets,alerts,toggleAlert,edit,active,byId,products,review,issue,recognize}}>
+  return <ShopContext.Provider value={{p,tr,money,go,open,saved,toggle,targets,alerts,toggleAlert,edit,active,byId,products,review,issue,recognize,interests}}>
     <SafeAreaView style={{flex:1,backgroundColor:p.bg}}><StatusBar barStyle={night?'light-content':'dark-content'}/>
     {!scan&&<View style={{...spread,paddingHorizontal:14,minHeight:52}}>
       <View style={{...row,gap:7}}><View style={{backgroundColor:p.active,padding:5,borderRadius:6}}><Box size={18} strokeWidth={2} color={p.bg}/></View><Label size={21} weight="700">Brickwatch</Label></View>
@@ -131,6 +154,10 @@ function Shop(){
        {error&&<Label>{tr('Enter a positive euro amount','Въведи положителна сума в евро')}</Label>}<Tap label="Save target" onPress={apply} style={{alignItems:'center',backgroundColor:p.active,borderRadius:7}}><Label weight="600" color={p.bg}>{tr('Save target','Запази целта')}</Label></Tap></>:
        (!review&&pushSupported?<><Tap label="Device alerts" onPress={()=>savePush({...pushPrefs,enabled:!pushPrefs.enabled})}><Label>{pushPrefs.enabled?tr('Disable device alerts','Изключи известията'):tr('Enable device alerts','Включи известията')}</Label></Tap>
        {pushPrefs.enabled&&<Tap label="Restock alerts" onPress={()=>savePush({...pushPrefs,restocks:!pushPrefs.restocks})}><Label>{pushPrefs.restocks?tr('Restock alerts on','Известия при зареждане вкл.'):tr('Restock alerts off','Известия при зареждане изкл.')}</Label></Tap>}
+       {pushPrefs.enabled&&process.env.EXPO_PUBLIC_BRICKWATCH_PUSH_TEST==='1'&&active.length>0&&
+         <Tap label="Send test notification" onPress={requestPushTest}><Label>{tr('Send test notification','Изпрати тестово известие')}</Label></Tap>}
+       {testStatus==='queued'&&<Label color={p.muted}>{tr('Test queued','Тестът е в опашката')}</Label>}
+       {testStatus==='error'&&<Label color={p.muted}>{tr('Test unavailable. Try later.','Тестът е недостъпен. Опитайте по-късно.')}</Label>}
        {pushError&&<Label color={p.muted}>{tr('Could not update push notifications','Известията не бяха обновени')}</Label>}</>:<Label color={p.muted}>{tr('No new alerts','Няма нови известия')}</Label>)}</View></View>}
     </SafeAreaView></ShopContext.Provider>;
 }

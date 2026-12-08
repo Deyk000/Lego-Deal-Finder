@@ -11,6 +11,8 @@ function SearchField({value,onChange,onOpen}){
     <View style={box}><Search size={18} color={p.muted}/><TextInput accessibilityLabel={hint} placeholder={hint} placeholderTextColor={p.muted} style={{flex:1,minHeight:44,color:p.ink,fontSize:15}} value={value} onChangeText={onChange}/></View>;
 }
 function More({to}){const {go,tr,p}=useShop();return <Tap label={to} onPress={()=>go(to)} style={row}><Label size={14} color={p.accent} weight="600">{tr('View all','Виж всички')}</Label><ChevronRight size={15} color={p.accent}/></Tap>;}
+import {suggestSets} from './recommendations.mjs';
+
 const dealBasis=(m,tr)=>({
   historical_median:tr('30-day tracked median','Медиана за 30 дни'),
   lego_list_price_de:tr('LEGO Germany list price','Каталожна цена на LEGO Германия'),
@@ -27,15 +29,19 @@ function DealRow({m}){
   </Tap>;
 }
 export function Home(){
-  const {tr,go,saved,active,byId,review,issue}=useShop(),{width}=useWindowDimensions();
+  const {tr,go,saved,active,byId,review,issue,interests}=useShop(),{width}=useWindowDimensions();
   const themes=saved.map(id=>byId(id)?.theme);
   const preferred=active.filter(m=>!saved.includes(m.id)&&themes.filter(t=>t===m.theme).length>=2);
-  const suggestions=[...new Set([...preferred,...(review?['42172','10311','10316','75375'].map(byId):active)])].filter(m=>active.includes(m)).slice(0,4);
+  const suggestions=review
+    ? [...new Set([...preferred,...['42172','10311','10316','75375'].map(byId)])].filter(m=>active.includes(m)).slice(0,4)
+    : suggestSets(active,saved.map(byId).filter(Boolean),interests);
+  const highlighted=review?['75375','77242','21349'].map(byId)
+    :active.filter(m=>m.savings>0).sort((a,b)=>b.discount-a.discount).slice(0,4);
   return <><SearchField onOpen={()=>go('Browse')}/><Heading right={<More to="Browse"/>}>{tr('Suggested sets','Предложени комплекти')}</Heading>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:12,paddingBottom:6}}>
     {suggestions.map(m=><ProductCard key={m.id} product={m} width={Math.min(196,(width-47)/2)} height={150}/>)}</ScrollView>
-    {(review||active.some(m=>m.savings>0))&&<Heading right={<More to="Deals"/>}>{tr('Price drops','Намалени цени')}</Heading>}
-    {(review?['75375','77242','21349'].map(byId):active.filter(m=>m.savings>0)).map(m=><DealRow key={m.id} m={m}/>)}
+    {highlighted.length>0&&<Heading right={<More to="Deals"/>}>{review?tr('Price drops','Намалени цени'):tr('Verified deals','Потвърдени оферти')}</Heading>}
+    {highlighted.map(m=><DealRow key={m.id} m={m}/>)}
     {!review&&!active.length&&<Label>{issue?tr('Catalogue unavailable','Каталогът е недостъпен'):tr('No verified offers available','Няма потвърдени оферти')}</Label>}</>;
 }
 export function Browse(){

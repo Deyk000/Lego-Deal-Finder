@@ -206,14 +206,23 @@ class Worker:
             raw, final, _ = self.capture.get('https://bricks.bg/')
             if final.rstrip('/') != 'https://bricks.bg':
                 raise ValueError('Bricks.bg collection redirected')
-            links = bricks_live.discover(raw)
+            links = set(bricks_live.discover(raw))
+            categories = bricks_live.discovery_sections(raw)
+            if categories:
+                cursor = self.state('bricks:section')[0] % len(categories)
+                category = categories[cursor]
+                page, final, _ = self.capture.get(category, 4 * 1024 * 1024)
+                if final.rstrip('/') != category:
+                    raise ValueError('Bricks.bg category redirected')
+                links.update(bricks_live.discover(page))
+                self.mark('bricks:section', (cursor+1)%len(categories), 0, 'next theme page')
             if not links:
                 raise ValueError('No numbered Bricks.bg products')
             with closing(sqlite3.connect(self.database)) as db, db:
                 db.executemany("""INSERT OR IGNORE INTO bricks_schedule(url,number,lego_url,due)
                     SELECT ?,number,url,? FROM official_product_url WHERE number=?""",
                     ((url,now,number) for number,url in links))
-            self.mark('bricks:discovery', now+21600, 0, f'{len(links)} numbered links')
+            self.mark('bricks:discovery', now+1200, 0, f'{len(links)} numbered links')
         except (OSError,ValueError) as error:
             self.mark('bricks:discovery',now+backoff(failures),failures+1,str(error))
 

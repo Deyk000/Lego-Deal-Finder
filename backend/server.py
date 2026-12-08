@@ -27,7 +27,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_json(HTTPStatus.CREATED, {'token':wishlist.register()})
 
     def do_PUT(self):
-        if self.path not in ('/wishlist','/push/device') or self.headers.get('Content-Type') != 'application/json':
+        if self.path not in ('/wishlist','/push/device','/push/test') or self.headers.get('Content-Type') != 'application/json':
             return self.send_json(HTTPStatus.NOT_FOUND, {'error':'not_found'})
         try:
             size = int(self.headers.get('Content-Length','0'))
@@ -35,6 +35,14 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError('Invalid request size')
             token = self.headers.get('Authorization','').removeprefix('Bearer ')
             body=json.loads(self.rfile.read(size))
+            if self.path=='/push/test':
+                if os.getenv('BRICKWATCH_PUSH_TEST_ENABLED')!='1':
+                    return self.send_json(HTTPStatus.NOT_FOUND, {'error':'not_found'})
+                if not isinstance(body,dict):
+                    raise ValueError('Invalid test request')
+                queued=push.queue_test(token,body.get('number'))
+                return self.send_json(HTTPStatus.ACCEPTED if queued else HTTPStatus.TOO_MANY_REQUESTS,
+                                      {'queued':queued})
             if self.path=='/push/device':
                 push.register(token,body)
                 return self.send_json(HTTPStatus.OK, {'registered':body['expo_token'] is not None} if 'expo_token' in body else {'registered':False})

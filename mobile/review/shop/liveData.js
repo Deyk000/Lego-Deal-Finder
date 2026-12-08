@@ -13,7 +13,7 @@ export function liveProducts(items, now, includeUnavailable=false) {
     const deal=item.deal?.valid_until*1000>now ? item.deal : null;
     return [{
       id: item.set_number, name: item.name, theme: item.theme || 'LEGO',
-      photos: item.image_url ? [{uri: item.image_url}] : [], gtin: item.gtin,
+      releaseDate:item.release_date, photos: item.image_url ? [{uri: item.image_url}] : [], gtin: item.gtin,
       price: offers[0]?.price ?? null, offers, status:item.status, history: observations.map(o=>o.price_eur_cents/100),
       observationDays: observations.map(o=>o.day), savings: deal ? deal.savings_eur_cents/100 : 0, discount: deal?.discount || 0,
       reference: deal ? deal.reference_eur_cents/100 : null, deal,

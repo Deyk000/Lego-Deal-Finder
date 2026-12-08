@@ -46,3 +46,21 @@ class PushTest(unittest.TestCase):
             self.assertIsNone(push.claim(db))
             with closing(sqlite3.connect(db)) as c:
                 self.assertEqual(c.execute('SELECT state FROM push_delivery').fetchone()[0],'cancelled')
+
+    def test_device_test_does_not_require_live_offer_or_send_price(self):
+        with tempfile.TemporaryDirectory() as root:
+            db=Path(root)/'push.sqlite3'
+            migrate(db)
+            token=wishlist.register(db)
+            push.register(token,{'expo_token':'ExpoPushToken[abc123def456]','restocks':False},db)
+            with closing(sqlite3.connect(db)) as c,c:
+                c.execute("INSERT INTO lego_set VALUES ('42234','standard','Dodge','Technic',NULL,'a','unknown','',0,0)")
+            self.assertTrue(push.queue_test(token,'42234',db))
+            self.assertFalse(push.queue_test(token,'42234',db))
+            job=push.claim(db,allow_tests=True)
+            self.assertEqual(job[3],'test')
+            with patch('backend.push_worker.expo',return_value={'status':'ok','id':'test-ticket'}) as sender:
+                push_worker.send(db,job)
+            message=sender.call_args[0][1]
+            self.assertTrue(message['data']['test'])
+            self.assertNotIn('€',message['body'])

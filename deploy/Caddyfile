@@ -1,0 +1,18 @@
+http://127.0.0.1:8086 {
+	bind 127.0.0.1
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+	}
+	@brickwatch_api path /health /catalogue /recognize /wishlist /wishlist/device /push/device /push/test
+	handle @brickwatch_api {
+		request_body {
+			max_size 20KB
+		}
+		reverse_proxy 127.0.0.1:3001
+	}
+	handle {
+		root * /srv/brickwatch/mobile/dist
+		file_server
+	}
+}

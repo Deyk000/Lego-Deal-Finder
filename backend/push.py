@@ -34,6 +34,28 @@ def register(device_token, payload, database=None):
             (key,token,payload['restocks']))
 
 
+def queue_test(device_token, number, database=None):
+    """Enqueue a labelled, rate-limited test only for the caller's enrolled device."""
+    key=digest(device_token)
+    if not isinstance(number,str) or not re.fullmatch(r'\d{4,7}',number):
+        raise ValueError('Expected an exact set number')
+    now=int(time.time())
+    with closing(sqlite3.connect(database_path(database))) as db, db:
+        db.execute('BEGIN IMMEDIATE')
+        if not db.execute('SELECT 1 FROM push_device WHERE device=?',(key,)).fetchone():
+            raise PermissionError('Enroll a device first')
+        if not db.execute("SELECT 1 FROM lego_set WHERE set_number=? AND variant='standard'",(number,)).fetchone():
+            raise ValueError('Unknown test set')
+        if db.execute("""SELECT 1 FROM push_delivery WHERE device=? AND kind='test' AND created>?""",
+                      (key,now-600)).fetchone():
+            return False
+        db.execute("""INSERT INTO push_delivery
+            (device,set_number,kind,cents,observation,created,due) VALUES (?,?,'test',0,?,?,?)""",
+            (key,number,now,now,now))
+    return True
+
+
+
 def offer(db, number):
     return db.execute("""SELECT a.price_eur_cents,a.checked,a.valid_until,a.retailer,k.name
         FROM active_offers a JOIN lego_set k USING(set_number,variant)
@@ -92,7 +114,7 @@ def collect(database=None):
                     DO UPDATE SET cents=min(cents,excluded.cents)""",(number,day,cents))
             kind=pick_kind(cents,target,previous,was_hit,was_sold_out,restocks,*counts[number])
             recent=db.execute("""SELECT 1 FROM push_delivery WHERE device=? AND set_number=? AND created>?
-                AND state IN ('queued','sending','accepted','delivered','uncertain')""",(device,number,now-COOLDOWN)).fetchone()
+                AND kind!='test' AND state IN ('queued','sending','accepted','delivered','uncertain')""",(device,number,now-COOLDOWN)).fetchone()
             if kind and not recent:
                 db.execute("""INSERT OR IGNORE INTO push_delivery
                     (device,set_number,kind,cents,observation,created,due) VALUES (?,?,?,?,?,?,?)""",
@@ -102,7 +124,7 @@ def collect(database=None):
             db.execute('INSERT OR REPLACE INTO push_seen VALUES (?,?,?,?,?)',(device,number,cents,hit,0))
 
 
-def claim(database=None):
+def claim(database=None,*,allow_tests=False):
     now=int(time.time())
     with closing(sqlite3.connect(database_path(database))) as db, db:
         db.execute('BEGIN IMMEDIATE')
@@ -114,6 +136,12 @@ def claim(database=None):
             LEFT JOIN watch_target w ON (w.device,w.set_number)=(d.device,d.set_number)
             WHERE d.state='queued' AND d.due<=? ORDER BY d.id LIMIT 30""",(now,)).fetchall()
         for event,device,number,kind,cents,attempts,token,target,enabled,restocks in rows:
+            if kind=='test':
+                if not token or not allow_tests:
+                    db.execute("UPDATE push_delivery SET state='cancelled',detail='Test disabled or device removed' WHERE id=?",(event,))
+                    continue
+                db.execute("UPDATE push_delivery SET state='sending',attempts=attempts+1,due=? WHERE id=?",(now,event))
+                return event,device,number,kind,cents,token,now+600,'','',attempts+1
             best=offer(db,number)
             if (not best or best[0]!=cents or best[2]<=now+30 or not token or not enabled
                 or (kind=='target' and (target is None or cents>target)) or (kind=='restock' and not restocks)):

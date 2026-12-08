@@ -47,3 +47,5 @@ Exact scanner recognition and private SQLite recovery passed. Native and web bun
 Observed normal COMSED refresh cycles for 42235 and 42224 after 40 minutes 11 seconds and 40 minutes 17 seconds respectively. Neither crossed the one-hour freshness limit. Bricks.bg discovery extracted 34 numbered homepage links and joined 28 to the official product index. A further Patilanci.bg scout found accessible product discovery and EUR stock markup for 10281. The sampled listing did not expose its corroborating EAN, so it remains unenrolled.
 
 All 647 COMSED candidates received a first attempt. In the 60-minute benchmark COMSED wrote 270 observations, with 208 active offers and a 2,445-second median gap. Ozone wrote 25 observations and 64 previously verified in-stock listings had expired. Browse reads of 100 products took 443–506 ms locally.
+
+Added Android still-image barcode recognition alongside local OCR, a separate device-enrolled Expo test path, and an EAS internal APK build profile. Added private hosting service and backup examples. Home now uses verified deals, dated releases, and locally stored wishlist/view signals.

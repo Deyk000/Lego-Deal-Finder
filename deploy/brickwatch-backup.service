@@ -1,0 +1,16 @@
+[Unit]
+Description=Verify a private Brickwatch SQLite snapshot
+
+[Service]
+Type=oneshot
+User=brickwatch
+Group=brickwatch
+WorkingDirectory=/srv/brickwatch
+EnvironmentFile=/etc/brickwatch/runtime.env
+UMask=0077
+ExecStart=/bin/sh /srv/brickwatch/deploy/snapshot.sh
+PrivateTmp=true
+NoNewPrivileges=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/brickwatch

@@ -45,6 +45,7 @@ def active_sets(search='', limit=40, offset=0, database=None):
                                          source=lifecycle['source_url'])
                 item['image_url'] = evidence.get('image')
                 item['gtin'] = evidence['gtin']
+                item['release_date'] = evidence.get('release_date')
                 item['price_history'] = [dict(row) for row in db.execute("""
                     SELECT strftime('%Y-%m-%d', o.checked, 'unixepoch') AS day,
                            MIN(o.price_eur_cents) AS price_eur_cents

@@ -8,6 +8,13 @@ from html import unescape
 from .observations import save
 
 
+def discovery_sections(raw):
+    paths = re.findall(r'href="(/\d+-[a-z][a-z0-9-]+)"', raw.decode('utf-8'))
+    return sorted({'https://bricks.bg'+path for path in paths if
+                   not any(word in path for word in ('godini','vazrast','nachalo'))})
+
+
+
 def discover(raw):
     links = set()
     for url in re.findall(r'href="(https://bricks\.bg/[\w-]+/[\w-]+\.html)"',raw.decode('utf-8')):

@@ -37,10 +37,11 @@ def update(database,event,state,detail=None,ticket=None,delay=0,invalid_token=No
 
 def send(database,job):
     event,device,number,kind,cents,token,expires,store,name,attempts=job
-    heading={'target':'Target price reached','price_drop':'Price dropped',
+    heading={'test':'Brickwatch notification test','target':'Target price reached','price_drop':'Price dropped',
              'recorded_low':'New recorded low','restock':'Back in stock'}[kind]
-    message={'to':token,'title':heading,'body':f'{name} · €{cents/100:.2f} at {store}',
-             'data':{'setNumber':number,'path':f'/sets/{number}'},'channelId':'price-alerts',
+    body='Test only. Tap to open a set.' if kind=='test' else f'{name} · €{cents/100:.2f} at {store}'
+    message={'to':token,'title':heading,'body':body,
+             'data':{'setNumber':number,'path':f'/sets/{number}','test':kind=='test'},'channelId':'price-alerts',
              'ttl':max(0,expires-int(time.time()))}
     if not message['ttl']:
         return update(database,event,'cancelled','Offer expired')
@@ -96,7 +97,7 @@ def main():
         while True:
             collect(database)
             for _ in range(30):
-                job=claim(database)
+                job=claim(database,allow_tests=os.getenv('BRICKWATCH_PUSH_TEST_ENABLED')=='1')
                 if job is None:break
                 send(database,job)
             receipts(database)

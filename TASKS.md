@@ -127,3 +127,5 @@ Push checkpoint: event selection, opt-in, queue, freshness recheck and receipt h
 Scanner and recovery checkpoint: exact canonical matching and production web confirmation, compare and save verified. SQLite online backup and independent restore verified. Native device testing, configured provider delivery and full-scale refresh timing remain open.
 
 Full COMSED first pass completed. Retailer refresh health is measured with backend.refresh_health. Native test preparation is next.
+
+Device checkpoint: photo decoders, controlled Expo push test and internal APK profile implemented. Native APK creation and hardware testing remain blocked here. Deploy examples prepared locally without provisioning.

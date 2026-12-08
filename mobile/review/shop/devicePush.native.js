@@ -43,3 +43,13 @@ export async function changePush(enabled,restocks){
   },body:JSON.stringify({expo_token,restocks})});
   if(!response.ok)throw Error('Could not update push registration');
 }
+
+
+export async function testPush(number){
+  const base=process.env.EXPO_PUBLIC_BRICKWATCH_API_URL;
+  const token=await watchDevice(base);
+  const response=await fetch(base+'/push/test',{method:'PUT',headers:{
+    Authorization:'Bearer '+token,'Content-Type':'application/json',
+  },body:JSON.stringify({number})});
+  if(!response.ok)throw Error('Test request unavailable or rate-limited');
+}

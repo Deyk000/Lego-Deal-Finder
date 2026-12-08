@@ -18,6 +18,8 @@ Next action: monitor a full steady-state refresh at the new catalogue size, inve
 
 Refresh benchmark: all COMSED candidates attempted; use python3 -m backend.refresh_health for per-retailer gaps, expiry, retry backlog and DB timings. Scheduled cycles now log HTTP attempts by host. Ozone cache age, rather than a matching-rule change, explains many withheld offers. Next action: test Android photo decoders and prepare controlled push and APK setup.
 
+Device test preparation: ANDROID-TEST.md records native SDK and EAS APK setup, private backend connectivity, scanner acceptance and controlled push. Photo input combines native OCR with Android barcode extraction. Unit tests cover exact candidates and independent decoder failure. The Cloud Gradle build stopped at dependency resolution and the SDK is incomplete. Next action: build via the documented native toolchain or an authorized EAS project, then test on Android hardware.
+
 Run python3 -m unittest discover -s tests -v, python3 scripts/check_continuity.py and python3 -m backend.database. Start python3 -m backend.server and GET /catalogue. Use python3 -m backend.diagnostics to inspect local coverage. See README.md for importer commands. The tests cover identical replays, conflicts, expiry, order-independent import, regional redirects, store shortages, retirement and cheapest-offer fallback. Physical-device appearance, camera, gallery, native OCR and push delivery remain unverified.
 
 GitHub accepted reads at the base revision. Git push --dry-run returned HTTP 403. No remote development branch or pull request was verified. Resume from the local feature branch until write access is available.

@@ -1,0 +1,23 @@
+[Unit]
+Description=Brickwatch %i
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=brickwatch
+Group=brickwatch
+WorkingDirectory=/srv/brickwatch
+EnvironmentFile=/etc/brickwatch/runtime.env
+UMask=0077
+ExecStart=/usr/bin/python3 -m backend.%i
+Restart=on-failure
+RestartSec=10s
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/brickwatch
+
+[Install]
+WantedBy=multi-user.target
