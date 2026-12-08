@@ -14,3 +14,4 @@ Run python3 -m unittest discover -s tests -v, python3 scripts/check_continuity.p
 Nothing was published. Official photographs are limited to the owner's private, non-commercial use. A licensed image feed or distribution rights, authorized Pazaruvaj outbound access, verified retailer feeds, signing and notification credentials remain external dependencies. Native installation, hardware camera and device appearance remain unverified.
 T03.05 in progress. Extend controls in the approved components; preserve the tagged baseline.
 Shopping controls passed regression checks. Next T04.01: persistent canonical registry, provenance-bearing observations, expiry and a paged active-catalogue API. Never import preview commerce data.
+Stable catalogue-registry checkpoint: local SQL registry and paged /catalogue API verified. Next independent unit is direct retailer evidence import. Production discovery and market coverage remain incomplete.

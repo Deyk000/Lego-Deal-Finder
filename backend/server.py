@@ -3,9 +3,10 @@ import json
 import os
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 
+from .catalogue import active_sets
 from .database import initialize_database
 
 
@@ -13,6 +14,15 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if urlsplit(self.path).path == "/health":
             status, body = HTTPStatus.OK, {"status": "ok"}
+        elif urlsplit(self.path).path == "/catalogue":
+            query = parse_qs(urlsplit(self.path).query)
+            try:
+                limit = int(query.get("limit", ["40"])[0])
+                offset = int(query.get("offset", ["0"])[0])
+                items = active_sets(query.get("q", [""])[0], limit, offset)
+                status, body = HTTPStatus.OK, {"items": items, "currency": "EUR"}
+            except ValueError:
+                status, body = HTTPStatus.BAD_REQUEST, {"error": "invalid_page"}
         else:
             status, body = HTTPStatus.NOT_FOUND, {"error": "not_found"}
         payload = json.dumps(body).encode()
