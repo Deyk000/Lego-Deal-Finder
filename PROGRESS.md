@@ -33,3 +33,5 @@ Connected the approved Expo screens to the live catalogue. At 320 and 390 CSS px
 COMSED now has a standalone, rate-limited SQLite worker. The live first pass matched 647 sitemap candidates and refreshed the three previously eligible offers. Tests exercise persistent retry state, idempotent observations, explicit stock removal and restock restoration.
 
 The scheduler surpassed 20 eligible COMSED sets across multiple themes. Ozone passed exact-set, seller, visible price, stock, add-to-cart and delivery checks for Bonsai Tree and now refreshes from the same worker. An overly old cached Ozone response was excluded. The approved screens consume the retailer offers, and the API exposes recorded daily lows using original observation dates.
+
+Added repeatable COMSED candidate accounting with separate categories for untouched, attempted, explicit retirement or stock exclusion, identity mismatch, expired evidence and unresolved orderability. The discovery queue was still running. Unknown categories do not imply retirement or no stock.

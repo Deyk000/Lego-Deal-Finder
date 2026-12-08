@@ -6,10 +6,14 @@ from contextlib import closing
 from pathlib import Path
 
 
+def database_path(database=None):
+    return Path(database or os.getenv('BRICKWATCH_DB_PATH', 'var/brickwatch.sqlite3'))
+
+
 def active_sets(search='', limit=40, offset=0, database=None):
     if not 1 <= limit <= 100 or offset < 0:
         raise ValueError('Invalid page')
-    path = Path(database or os.getenv('BRICKWATCH_DB_PATH', 'var/brickwatch.sqlite3'))
+    path = database_path(database)
     with closing(sqlite3.connect(path.resolve().as_uri()+'?mode=ro', uri=True)) as db:
         db.row_factory = sqlite3.Row
         db.execute('BEGIN')
