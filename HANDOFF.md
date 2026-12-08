@@ -8,3 +8,5 @@ Tests: python3 -m unittest discover -s tests -v and python3 scripts/check_contin
 Portability task in progress. Preserve canonical IDs offline and audit a separate GitHub export. Never push the canonical refs while private-use assets are reachable.
 
 Portability checkpoint: portability-backup. Exact local history, approved references and ignored SQLite state are backed up offline. GitHub-safe history is separate. Follow BACKUP.md. Destination authorization returned HTTP 401; no push or verified remote backup. Exact next development task T04.01: implement a dated lifecycle-evidence importer keyed by canonical set number/variant and region, test conflict resolution and expiry, and leave eligibility unknown when authoritative Bulgarian-market evidence is missing. Resume from catalogue-evidence plus documentation-only portability changes.
+
+Resumed from GitHub main c9a2651 with 16 tags. T04.01 In Progress. Add a transactional importer for dated official regional product evidence, test conflict resolution and expiry at catalogue read time, then validate the retained source records and assess live source access.
