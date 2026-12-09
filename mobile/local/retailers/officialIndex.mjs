@@ -1,3 +1,4 @@
+import {EvidenceWithheld} from './collectionErrors.mjs';
 import {captures,entities} from './markup.mjs';
 import {europeanProof} from './european.mjs';
 import {collectionInterval} from './collection.mjs';
@@ -38,14 +39,16 @@ export function legoCatalogue(http, preferences, clock, sha256) {
     const saved=ean?await known(number,ean):await preferences.get(key);
     if(saved?.gtin&&saved.checked<=clock()&&saved.valid_until>clock())return saved;
     const url=(await index())[number];
-    if(!url)throw Error('Unresolved official LEGO identity');
+    if(!url)throw new EvidenceWithheld('lifecycle');
     const official=await http.get(url,4*1024*1024);
-    if(official.url!==url)throw Error('Regional LEGO canonical changed');
+    if(official.url!==url)throw new EvidenceWithheld('identity');
     const brickset=await http.get(`https://brickset.com/sets/${number}-1`);
-    const proof=europeanProof(official,brickset,number,clock());
+    let proof;
+    try{proof=europeanProof(official,brickset,number,clock());}
+    catch(error){throw new EvidenceWithheld(/identity|barcode|sku|identifier|variant/i.test(error.message)?'identity':'lifecycle');}
     proof.digest=await sha256(JSON.stringify([official.body,brickset.body]));
     proof.store_status='E_AVAILABLE';
-    if(ean&&proof.gtin!==ean)throw Error('Retailer EAN disagrees with corroborated European EAN');
+    if(ean&&proof.gtin!==ean)throw new EvidenceWithheld('identity');
     await preferences.set(key,proof);
     return proof;
   }};

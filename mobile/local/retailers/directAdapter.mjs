@@ -1,4 +1,5 @@
 import {validEan} from './bravostore.mjs';
+import {EvidenceWithheld,SourceFailure} from './collectionErrors.mjs';
 import {HTTPStatus} from './publicReader.mjs';
 
 export function directAdapter(source,http,lego,sha256,clock){
@@ -27,9 +28,13 @@ export function directAdapter(source,http,lego,sha256,clock){
         return {key:url,number,checked:error.checked,state:'discontinued',archive:[]};
       }
       if(source.productUrl(capture.url)!==url)throw Error('Retailer canonical redirected to a different listing');
-      if(capture.checked<clock()-600||capture.checked>clock())throw Error('Retailer source response is stale');
-      observation=source.inspect(capture.body,url,number,capture.checked);
-      if(!validEan(observation.ean))throw Error('Invalid European retail barcode');
+      if(capture.checked<clock()-600||capture.checked>clock())throw new SourceFailure('stale_response');
+      try{observation=source.inspect(capture.body,url,number,capture.checked);}
+      catch(error){
+        if(/identity|identifier|ean|manufacturer/i.test(error.message))throw new EvidenceWithheld('identity');
+        throw error;
+      }
+      if(!validEan(observation.ean))throw new EvidenceWithheld('identity');
       const {state,checked,ean}=observation;
       const base={key:url,number,checked,state,archive:[]};
       if(state!=='in_stock'){
@@ -44,7 +49,7 @@ export function directAdapter(source,http,lego,sha256,clock){
       }
       const proof=await lego.verify(number,ean);
       const valid_until=Math.min(proof.valid_until,observation.validUntil);
-      if(valid_until<=clock())throw Error('Retailer or official lifecycle evidence expired');
+      if(valid_until<=clock())throw new EvidenceWithheld('lifecycle');
       const {item,...lifecycle}=proof;
       const offer={url,retailer:source.name,price_eur_cents:observation.cents,checked,valid_until,shipping_eur_cents:null};
       const listing=JSON.stringify([source.key,url]);

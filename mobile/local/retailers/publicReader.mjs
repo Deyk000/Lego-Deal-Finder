@@ -1,4 +1,5 @@
 import {escapePattern} from './markup.mjs';
+import {CollectionStopped,SourceFailure} from './collectionErrors.mjs';
 import {SourcePause} from './collection.mjs';
 
 const identity = 'Brickwatch/1.0 (personal LEGO price tracker)';
@@ -56,7 +57,7 @@ export class HTTPStatus extends Error {
   constructor(status,url,checked){super(`HTTP ${status}`);this.status=status;this.url=url;this.checked=checked;}
 }
 
-export function publicReader({fetcher,preferences,clock=()=>Math.floor(Date.now()/1000),sleep=ms=>new Promise(r=>setTimeout(r,ms))}) {
+export function publicReader({fetcher,preferences,clock=()=>Math.floor(Date.now()/1000),sleep=ms=>new Promise(r=>setTimeout(r,ms)),beforeRequest=()=>{},currentSignal=()=>null}) {
   const policies=new Map(), last=new Map();
   let queue=Promise.resolve();
   const metrics={requests:{},failed:{}};
@@ -92,15 +93,23 @@ export function publicReader({fetcher,preferences,clock=()=>Math.floor(Date.now(
     const paused=await preferences.get(key);
     if (paused>clock()) throw new SourcePause('Source cooldown',paused);
     if(last.has(host))await sleep(Math.max(0,last.get(host)+delay*1000-Date.now()));
+    beforeRequest();
+    const signal=currentSignal();
+    const checkStopped=()=>{if(signal?.aborted)throw new CollectionStopped(signal.reason);};
+    checkStopped();
     last.set(host,Date.now());
     const abort=new AbortController();
-    const timer=setTimeout(()=>abort.abort(),15000);
+    const stop=()=>abort.abort();
+    signal?.addEventListener('abort',stop,{once:true});
+    const timer=setTimeout(stop,15000);
     metrics.requests[host]=(metrics.requests[host]??0)+1;
     try {
-      const response=await fetcher(url.href,{redirect:'manual',credentials:'omit',signal:abort.signal,
+      let response;
+      try{response=await fetcher(url.href,{redirect:'manual',credentials:'omit',signal:abort.signal,
         headers:{'User-Agent':identity,'Cache-Control':'no-cache',
           ...(conditional?.etag?{'If-None-Match':conditional.etag}:{}),
           ...(conditional?.modified?{'If-Modified-Since':conditional.modified}:{})}});
+      }catch{checkStopped();throw new SourceFailure(abort.signal.aborted?'timeout':'connection');}
       if(response.url && response.url!==url.href) throw Error('Source redirect was not handled explicitly');
       if([301,302,303,307,308].includes(response.status)) {
         const target=response.headers.get('location');
@@ -113,7 +122,7 @@ export function publicReader({fetcher,preferences,clock=()=>Math.floor(Date.now(
       if([401,403,429,503].includes(response.status)) {
         const until=Math.max(now+([401,403].includes(response.status)?3600:900),retryAfter(response.headers.get('retry-after'),now));
         await preferences.set(key,until);
-        throw new SourcePause(`HTTP ${response.status}`,until);
+        throw new SourcePause(`HTTP ${response.status}`,until,response.status);
       }
       const age = Number(response.headers.get('age')??0);
       const date = Math.floor(Date.parse(response.headers.get('date'))/1000);
@@ -123,10 +132,12 @@ export function publicReader({fetcher,preferences,clock=()=>Math.floor(Date.now(
       return {url:url.href,body:await responseText(response,limit),checked,
         validators:{etag:response.headers.get('etag'),modified:response.headers.get('last-modified')}};
     } catch(error) {
+      checkStopped();
+      if(abort.signal.aborted)throw new SourceFailure('timeout');
       metrics.failed[host]=(metrics.failed[host]??0)+1;
       abort.abort();
       throw error;
-    } finally {clearTimeout(timer);}
+    } finally {clearTimeout(timer);signal?.removeEventListener('abort',stop);}
   }
   async function get(value,limit,conditional){
     let {url,path}=identityFor(value);
@@ -139,7 +150,7 @@ export function publicReader({fetcher,preferences,clock=()=>Math.floor(Date.now(
       policies.set(origin,policy);
     }
     for(let redirects=0;redirects<4;redirects++){
-      if(url.origin!==origin||!policy.allows(path))throw Error('Source destination or robots policy disallows collection');
+      if(url.origin!==origin||!policy.allows(path))throw new SourceFailure('access');
       const result=await download(url,policy.delay,limit,redirects===0?conditional:null);
       if(!result.redirect)return result;
       ({url,path}=identityFor(result.redirect));

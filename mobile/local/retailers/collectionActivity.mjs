@@ -14,7 +14,7 @@ const valid=row=>countKeys.every(key=>Number.isSafeInteger(row?.[key])&&row[key]
 // A window remount subscribes to the same in-process check. After a process
 // restart the saved report describes interruption and the queues resume manually.
 export function collectionActivity(collect,persist=async()=>{}){
-  let snapshot=null, running=null;
+  let snapshot=null, running=null, controller=null;
   const listeners=new Set();
   function emit(next){
     snapshot=next;
@@ -28,24 +28,35 @@ export function collectionActivity(collect,persist=async()=>{}){
     current:()=>snapshot,
     restore(saved){
       if(snapshot||!saved)return;
-      if(valid(saved)&&['working','finished','failed'].includes(saved.state)){
+      if(valid(saved)&&['working','finished','failed','paused','cancelled','interrupted'].includes(saved.state)){
         emit({...saved,state:saved.state==='working'?'interrupted':saved.state});
       }else if(['working','complete','paused','finished'].includes(saved.state)){
         emit({state:'interrupted',name:saved.name});
       }
     },
     subscribe(listener){listeners.add(listener);return ()=>listeners.delete(listener);},
-    start(wishlist){
+    stop(reason){controller?.abort(reason);},
+    start(wishlist,options={}){
       if(running)return running;
+      controller=new AbortController();
       const sources=new Map();
+      function summary(rows){
+        const totals=aggregate(rows);
+        if(rows.some(row=>Number.isSafeInteger(row.eligible)))totals.eligible=rows.reduce((sum,row)=>sum+(row.eligible??0),0);
+        const details=rows.filter(row=>row.name&&row.diagnostics).map(({name,diagnostics,processed,qualified,withheld,failed})=>
+          ({name,diagnostics,processed,qualified,withheld,failed}));
+        return details.length?{...totals,sources:details}:totals;
+      }
       const progress=row=>{
         if(valid(row))sources.set(row.name,row);
-        update({...aggregate(sources.values()),name:row.name,state:'working'});
+        update({...summary([...sources.values()]),name:row.name,state:'working',batchDone:row.batchDone===true});
       };
-      running=Promise.resolve().then(()=>collect(wishlist,progress)).then(report=>{
+      running=Promise.resolve().then(()=>collect(wishlist,progress,{...options,signal:controller.signal})).then(report=>{
         if(!Array.isArray(report)||!report.every(valid))throw Error('Invalid collection report');
-        update({...aggregate(report),state:'finished'});
-      }).catch(()=>update({...aggregate(sources.values()),state:'failed',incomplete:true})).finally(()=>{running=null;});
+        const reason=report.stopReason;
+        const state=reason==='cancelled'?'cancelled':reason==='background'||reason==='network'?'interrupted':reason?'paused':'finished';
+        update({...summary(report),state,...(reason?{reason,incomplete:true}:null)});
+      }).catch(()=>update({...summary([...sources.values()]),state:'failed',incomplete:true})).finally(()=>{running=null;controller=null;});
       update({...counts,state:'working'});
       return running;
     },

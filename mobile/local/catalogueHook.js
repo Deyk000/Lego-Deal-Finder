@@ -122,7 +122,7 @@ export function useLocalCatalogue(review){
     }
   }
   useEffect(()=>{
-    if(review||collection?.state!=='finished')return;
+    if(review||!collection||(collection.state==='working'&&!collection.batchDone))return;
     let mounted=true;
     void getCatalogue().then(async repo=>{
       const saved=await repo.read();
@@ -137,6 +137,7 @@ export function useLocalCatalogue(review){
   },[collection,review]);
   const collect=wishlist=>{if(directCollectionSupported)void activity.start(wishlist);};
   const hasDirect=connected&&live.some(row=>row.offers.length)&&direct.length>0;
-  return {cached,live,clock,connected,state:hasDirect?'online':state,lastSync,recognize,collection,collect,directCollectionSupported,
+  const stopCollection=reason=>activity.stop(reason);
+  return {cached,live,clock,connected,stopCollection,state:hasDirect?'online':state,lastSync,recognize,collection,collect,directCollectionSupported,
     refresh:()=>refreshRef.current(),setCached};
 }

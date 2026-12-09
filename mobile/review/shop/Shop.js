@@ -20,6 +20,14 @@ import {dark,IconButton,Label,light,row,ShopContext,spread,Tap} from './ui';
 
 const review=process.env.EXPO_PUBLIC_DESIGN_REVIEW==='1';
 const tabs=[['Home','Начало',House,Home],['Browse','Каталог',Grid2X2,Browse],['Scan','Сканирай',ScanLine,null],['Deals','Оферти',Tag,Deals],['Wishlist','Любими',Heart,Wishlist]];
+function diagnosticLabel(reason,tr){
+  const labels={connection:['Connection','Връзка'],timeout:['Timeout','Изтекло време'],http:['HTTP error','HTTP грешка'],
+    rate_limit:['Rate limit','Лимит на заявките'],cooldown:['Cooldown','Изчакване'],access:['Access restricted','Ограничен достъп'],
+    parsing:['Page format','Формат на страницата'],identity:['Identity','Идентичност'],lifecycle:['Lifecycle proof','Данни за жизнен цикъл'],
+    online_delivery:['Online delivery unconfirmed','Непотвърдена онлайн доставка'],out_of_stock:['Out of stock','Изчерпан'],
+    discontinued:['Removed listing','Премахната обява'],stale_response:['Stale response','Остарял отговор']};
+  return tr(...(labels[reason]??['Withheld','Задържани']));
+}
 function Shop(){
   const {width,fontScale}=useWindowDimensions();
   const insets=useSafeAreaInsets();
@@ -197,16 +205,27 @@ function Shop(){
         <Tap label="Refresh catalogue" onPress={local.refresh}><Label>{tr('Refresh catalogue','Обнови каталога')}</Label></Tap>
         {local.directCollectionSupported&&<>
           <Tap label="Check Bulgarian stores" onPress={()=>local.collect(saved)}><Label>{tr('Check Bulgarian stores','Провери българските магазини')}</Label></Tap>
+          {local.collection?.state==='working'&&<View style={{...row,gap:12,flexWrap:'wrap'}}>
+            <Tap label="Pause collection" onPress={()=>local.stopCollection('paused')}><Label>{tr('Pause','Пауза')}</Label></Tap>
+            <Tap label="Stop collection" onPress={()=>local.stopCollection('cancelled')}><Label>{tr('Stop','Спри')}</Label></Tap>
+          </View>}
           {local.collection&&<Label color={p.muted} accessibilityLiveRegion="polite">{[
             local.collection.state==='working'?[tr('Checking','Проверка'),local.collection.name].filter(Boolean).join(' · '):
               local.collection.state==='interrupted'?tr('Last check interrupted','Последната проверка е прекъсната'):
+              local.collection.state==='paused'?(local.collection.reason==='budget'?tr('Batch limit reached','Достигнат е лимитът за проверка'):tr('Paused','На пауза')):
+              local.collection.state==='cancelled'?tr('Stopped','Спряно'):
               local.collection.state==='failed'?tr('Store check failed','Проверката е неуспешна'):null,
             ...[['qualified','verified','потвърдени'],['processed','processed','обработени'],
               ['failed','failed checks','неуспешни проверки'],['withheld','withheld','без потвърдена оферта'],
-              ['pending','pending','чакащи']].map(([key,en,bg])=>Number.isInteger(local.collection[key])?`${local.collection[key]} ${tr(en,bg)}`:null),
+              ['pending','pending','чакащи'],['eligible','ready to check','готови за проверка']]
+              .map(([key,en,bg])=>Number.isInteger(local.collection[key])?`${local.collection[key]} ${tr(en,bg)}`:null),
             local.collection.state==='interrupted'||(local.collection.state!=='working'&&local.collection.incomplete)
               ?tr('Check again to continue','Провери отново за продължение'):null,
           ].filter(Boolean).join(' · ')}</Label>}
+          {local.collection?.sources?.map(source=>{
+            const diagnostics=Object.entries(source.diagnostics).map(([reason,total])=>`${diagnosticLabel(reason,tr)} ${total}`);
+            return diagnostics.length>0&&<Label key={source.name} size={12} color={p.muted}>{source.name} · {diagnostics.join(' · ')}</Label>;
+          })}
         </>}
         <Tap label="Import catalogue backup" onPress={()=>changeBackup(true)}><Label>{tr('Import catalogue backup','Внеси архив на каталога')}</Label></Tap>
         <Tap label="Export private backup" onPress={()=>changeBackup(false)}><Label>{tr('Export private backup','Запази личен архив')}</Label></Tap>

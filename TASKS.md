@@ -143,3 +143,5 @@ Phase 3 adaptive interface — Verified in Chromium for compact and unfolded gri
 Native fixes core — Verified by regression tests for mixed historical/live catalogue and collection progress. Physical retest pending.
 
 Native fixes follow-up — Verified by JS/Chromium for thumbnail queue, mixed catalogue visibility, preference retention and bounded reporting. Actual Android image and upgrade acceptance remain open.
+
+Phase 4 coordinator — Verified with isolated queues and controlled time. Automatic launch/resume and resource settings are in progress.

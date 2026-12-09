@@ -37,3 +37,5 @@ Phase 3 adaptive checkpoint from 1f2a9ed. The cover layout, unfolded two-pane Br
 Native fixes core: BW-003 catalogue visibility and BW-002 collection metrics. See PROJECT_STATE.md for owner-reported Android findings and recovery. Next action after verifying the core bundle: review image caching, upgrade preferences and bounded manual queue coverage.
 
 Native follow-up checkpoint: BW-005 visible thumbnail downloads and persistent cache, BW-001 guarded preference hydration, and BW-004 pending queue reporting. Read PROJECT_STATE.md first. Next action after installed-device retest is Phase 4 automatic foreground refresh.
+
+Phase 4 coordinator checkpoint. Next action: attach automatic due-only foreground refresh to native AppState after saved catalogue and wishlist hydration. See PROJECT_STATE.md.
