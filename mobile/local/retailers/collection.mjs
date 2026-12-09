@@ -17,17 +17,23 @@ export class SourcePause extends Error {
 export function retailerCollection(adapter, store, reader, clock) {
   let running = null;
   async function step({wishlist=[], maxJobs=8,onProgress=()=>{}}={}) {
-    if (!reader?.authorized) return {state:'authorization_required',pages:0,checked:0};
+    const result = {state:'complete',pages:0,checked:0,processed:0,failed:0,qualified:0,withheld:0,
+      pending:0,morePages:false,discovered:0,unresolved:0,duplicates:0,classified:{}};
+    if (!reader?.authorized) return {...result,state:'authorization_required'};
     const now = clock();
     const saved = await store.read(adapter.key);
     const state = saved ?? {cursor:adapter.collection,discoverAt:0,discoveryFailures:0,jobs:{},pausedUntil:0};
     const limit = Math.max(0,Math.min(16,Number.isInteger(maxJobs)?maxJobs:8));
-    const result = {state:'complete',pages:0,checked:0,failed:0,qualified:0,discovered:0,unresolved:0,duplicates:0,classified:{}};
-    if (state.pausedUntil > now) return {...result,state:'paused'};
     const requested = new Set(wishlist);
     const isSaved = job => requested.has(job.number);
-    const due = Object.entries(state.jobs).filter(([,job]) => job.retryAt <= now &&
-      (!job.lastSuccess || job.lastSuccess+(isSaved(job)?wishlistInterval:collectionInterval)<=now));
+    const needsCheck = job => job.failures>0 || !job.lastSuccess || job.lastSuccess+(isSaved(job)?wishlistInterval:collectionInterval)<=clock();
+    function report(){
+      result.pending=Object.values(state.jobs).filter(needsCheck).length;
+      result.morePages=Boolean(state.cursor)||state.discoveryFailures>0;
+      return {...result,classified:{...result.classified}};
+    }
+    if(state.pausedUntil>now){result.state='paused';return report();}
+    const due = Object.entries(state.jobs).filter(([,job]) => job.retryAt <= now && needsCheck(job));
     due.sort(([,a],[,b]) => Number(isSaved(b))-Number(isSaved(a)) ||
       Number(!a.lastSuccess)-Number(!b.lastSuccess) || (a.lastSuccess??0)-(b.lastSuccess??0));
 
@@ -38,6 +44,7 @@ export function retailerCollection(adapter, store, reader, clock) {
       }
     };
     async function check(url, job) {
+      result.processed++;
       let record;
       try {
         record = await reader.product(url,job.number);
@@ -48,6 +55,7 @@ export function retailerCollection(adapter, store, reader, clock) {
         job.retryAt = Math.max(state.pausedUntil,clock()+retryDelay(job.failures));
         result.failed++;
         await store.write(adapter.key,state);
+        onProgress(report());
         return;
       }
       job.number = record.number;
@@ -58,8 +66,9 @@ export function retailerCollection(adapter, store, reader, clock) {
       result.checked++;
       const status=record.state??(record.offer?'in_stock':'excluded');
       result.classified[status]=(result.classified[status]??0)+1;
-      onProgress({...result});
       if (record.offer) result.qualified++;
+      else result.withheld++;
+      onProgress(report());
     }
 
     // Reserve room for discovery even while an existing queue is large. Scan
@@ -69,7 +78,7 @@ export function retailerCollection(adapter, store, reader, clock) {
     for (const [url,job] of due.slice(0,discoverDue?Math.max(0,limit-1):limit)) {
       used++;
       await check(url,job);
-      if (result.state === 'paused') return result;
+      if (result.state === 'paused') return report();
     }
     if (discoverDue && used<limit) {
       const target = state.cursor ?? adapter.collection;
@@ -83,7 +92,8 @@ export function retailerCollection(adapter, store, reader, clock) {
         state.discoverAt = Math.max(state.pausedUntil,clock()+retryDelay(state.discoveryFailures));
         result.failed++;
         await store.write(adapter.key,state);
-        return result;
+        onProgress(report());
+        return report();
       }
       result.unresolved+=page.unresolved??0;
       for (const candidate of page.candidates) {
@@ -97,20 +107,17 @@ export function retailerCollection(adapter, store, reader, clock) {
       state.discoveryFailures = 0;
       await store.write(adapter.key,state);
       result.pages++;
-      onProgress({...result});
+      onProgress(report());
       if(adapter.checkNewOnDiscovery){
         const discovered=page.candidates.filter(([url])=>!state.jobs[url].lastSuccess&&!state.jobs[url].retryAt)
           .sort(([a],[b])=>Number(isSaved(state.jobs[b]))-Number(isSaved(state.jobs[a])));
         for(const [url] of discovered.slice(0,limit-used-1)){
           await check(url,state.jobs[url]);
-          if(result.state==='paused')return result;
+          if(result.state==='paused')return report();
         }
       }
     }
-    result.pending=Object.values(state.jobs).filter(job=>job.retryAt<=clock() &&
-      (!job.lastSuccess || job.lastSuccess+(isSaved(job)?wishlistInterval:collectionInterval)<=clock())).length;
-    result.morePages=Boolean(state.cursor);
-    return result;
+    return report();
   }
   return {
     run(options) {

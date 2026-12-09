@@ -100,7 +100,7 @@ with sync_playwright() as pw:
     resize(768, 600)
     assert search.input_value()==item_number
     assert browse.get_by_role('textbox', name='Maximum price').input_value()=='999'
-    browse.get_by_text('Lowest price ↑', exact=True).wait_for()
+    browse.get_by_text('Price ↑', exact=True).wait_for()
     page.wait_for_function('(n) => JSON.parse(localStorage.getItem("brickwatch.shop.session.v1")).browse.query === n', arg=item_number)
     page.reload()
     search.wait_for()

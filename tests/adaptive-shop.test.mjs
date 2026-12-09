@@ -46,7 +46,7 @@ test('UI remount resubscribes to retailer progress without starting a second job
   const activity=collectionActivity(async (wishlist,progress)=>{
     calls++;
     assert.deepEqual(wishlist,['10281']);
-    progress({name:'COMSED'});
+    progress({name:'COMSED',state:'complete',qualified:1,processed:2,failed:1,withheld:0,pending:1});
     return new Promise(resolve=>{finish=resolve;});
   });
   const initial=[];
@@ -58,18 +58,20 @@ test('UI remount resubscribes to retailer progress without starting a second job
   const resumed=[];
   activity.subscribe(()=>resumed.push(activity.current()));
   assert.equal(activity.start(['42234']),first);
-  finish([{qualified:1,failed:1,pending:1}]);
+  assert.equal(activity.current().state,'working');
+  assert.equal(activity.current().qualified,1);
+  finish([{state:'complete',qualified:1,processed:2,failed:1,withheld:0,pending:1}]);
   await first;
   assert.equal(calls,1);
   assert.equal(initial.at(-1).state,'working');
-  assert.deepEqual(resumed,[{state:'finished',qualified:1,issues:1,pending:true}]);
+  assert.deepEqual(resumed,[{state:'finished',qualified:1,processed:2,failed:1,withheld:0,pending:1,incomplete:true}]);
 });
 
 
 test('rehydrated progress reports a process interruption without starting collection',()=>{
   const activity=collectionActivity(()=>assert.fail('restoration started collection'));
-  activity.restore({state:'working',name:'Bricks.bg',checked:2});
-  assert.deepEqual(activity.current(),{state:'interrupted',name:'Bricks.bg',checked:2});
+  activity.restore({state:'working',name:'Bricks.bg',processed:2,qualified:1,failed:0,withheld:1,pending:4});
+  assert.deepEqual(activity.current(),{state:'interrupted',name:'Bricks.bg',processed:2,qualified:1,failed:0,withheld:1,pending:4});
   activity.restore({state:'finished',qualified:7});
   assert.equal(activity.current().state,'interrupted');
 });

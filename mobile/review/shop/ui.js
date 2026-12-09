@@ -34,12 +34,17 @@ export function Save({product,overlay=false}){
 export function Money({amount,size=20}){const {money}=useShop();return <Label size={size} weight="700">{money(amount)}</Label>;}
 export function Discount({value}){const {p}=useShop();return value>0?<Label size={12} weight="700" color={p.down} style={{backgroundColor:p.good,paddingHorizontal:5,paddingVertical:2,borderRadius:4}}>−{value}%</Label>:null;}
 export function ProductCard({product,width,height=140,selected}){
-  const {open,tr,p}=useShop();
+  const {open,tr,p,money}=useShop();
   return <View style={{width,gap:6}}>
     <View><Tap label={product.name} selected={selected} onPress={()=>open(product)}><ImagePlate product={product} height={height} style={{padding:13,paddingTop:25,borderWidth:selected?1:0,borderColor:p.accent}}/></Tap><Save product={product} overlay/></View>
     <Tap label={'#'+product.id} onPress={()=>open(product)} style={{justifyContent:'flex-start',gap:4}}>
       <Label size={12} color={p.muted}>{product.theme}</Label><Label size={16} weight="600" lines={2}>{product.name}</Label>
-      <View style={{...row,gap:6,flexWrap:'wrap'}}>{product.price!==null?<Money amount={product.price} size={19}/>:<Label size={12} color={p.muted}>{tr('No current price','Няма текуща цена')}</Label>}<Discount value={product.discount}/></View>
+      <View style={{...row,gap:6,flexWrap:'wrap'}}>{product.price!==null?<Money amount={product.price} size={19}/>:<Label size={12} color={p.muted}>{product.lastKnownPrice!=null
+        ? `${tr('Last known','Последна цена')} ${money(product.lastKnownPrice)}`
+        : tr('No current price','Няма текуща цена')}</Label>}<Discount value={product.discount}/></View>
+      {product.price===null&&product.lastChecked!=null&&<Label size={11} color={p.muted}>{
+        new Intl.DateTimeFormat(tr('en-GB','bg-BG'),{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Sofia'}).format(product.lastChecked*1000)
+      }</Label>}
     </Tap>
   </View>;
 }

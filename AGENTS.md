@@ -1,4 +1,5 @@
 # Working agreement
+Read PROJECT_STATE.md first and update it after each milestone.
 Read HANDOFF.md, TASKS.md, PROGRESS.md, PROJECT_SPEC.md and affected design, architecture and source records before editing. Inspect git status and recent commits. Reconcile documentation with code. Preserve verified work and resume the recorded task.
 For each task, check dependencies, mark In Progress and write the intended change and exact next action in HANDOFF.md. Update it after meaningful subtasks. Record decisions and blockers as they arise. Test acceptance criteria before completion, record commands and outcomes, update the ledger, progress and handoff, then make a small descriptive commit. Use a named tag for a stable recovery checkpoint. Check git status again.
 Use the statuses Not Started, In Progress, Blocked, Completed and Verified. Reserve Verified for tested acceptance criteria. Investigate legitimate alternatives when blocked and continue independent work. Keep secrets outside Git. Local commits provide local recovery only.

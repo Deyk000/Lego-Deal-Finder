@@ -9,7 +9,7 @@ import {changeProduct,emptyScanner,scrollKey} from './session.mjs';
 import {useShopSession} from './useShopSession';
 import ShopPane from './ShopPane';
 import {catalogue,initialSaved,initialTargets} from './fixtures';
-import {liveProducts} from './liveData';
+import {catalogueView,liveProducts} from './liveData';
 import {useWishlist} from './wishlistStore';
 import {useLocalCatalogue} from '../../local/catalogueHook';
 import {exportBackup,importBackup} from '../../local/backup';
@@ -64,11 +64,9 @@ function Shop(){
   },[]);
   const local=useLocalCatalogue(review);
   const issue=local.state==='offline';
-  const active=review?catalogue.filter(m=>m.usStatus!=='Retired Product'&&m.price!==null)
-    :liveProducts(local.live,local.clock);
-  const retained=review?[]:liveProducts(local.cached,local.clock,true,true);
-  const products=review?catalogue:[...new Map([...retained,...active].map(m=>[m.id,m])).values()];
-  const browsable=review?active:local.state==='online'&&active.length?active:products;
+  const reviewActive=review?catalogue.filter(m=>m.usStatus!=='Retired Product'&&m.price!==null):[];
+  const {active,products,browsable}=review?{active:reviewActive,products:catalogue,browsable:reviewActive}:
+    catalogueView(local.cached,local.live,local.clock);
   const byId=id=>products.find(m=>m.id===id) || (wishlist[id] ? {...wishlist[id].product,price:null,history:[],offers:[]} : null);
   const detail=detailId?(byId(detailId)||(opened.current?.id===detailId?opened.current:null)):null;
   const target=targetId?(byId(targetId)||(detail?.id===targetId?detail:null)):null;
@@ -195,11 +193,16 @@ function Shop(){
         <Tap label="Refresh catalogue" onPress={local.refresh}><Label>{tr('Refresh catalogue','Обнови каталога')}</Label></Tap>
         {local.directCollectionSupported&&<>
           <Tap label="Check Bulgarian stores" onPress={()=>local.collect(saved)}><Label>{tr('Check Bulgarian stores','Провери българските магазини')}</Label></Tap>
-          {local.collection&&<Label color={p.muted} accessibilityLiveRegion="polite">{local.collection.state==='working'
-            ? [tr('Checking','Проверка'),local.collection.name].filter(Boolean).join(' · ')
-            : local.collection.state==='interrupted' ? tr('Last check interrupted · check again to continue','Последната проверка е прекъсната · провери отново')
-            : local.collection.state==='failed' ? tr('Store check failed','Проверката е неуспешна')
-            : `${local.collection.qualified} ${tr('verified','потвърдени')} · ${local.collection.issues} ${tr('failed checks','неуспешни проверки')}${local.collection.pending?tr(' · Check again to continue',' · Провери отново за продължение'):''}`}</Label>}
+          {local.collection&&<Label color={p.muted} accessibilityLiveRegion="polite">{[
+            local.collection.state==='working'?[tr('Checking','Проверка'),local.collection.name].filter(Boolean).join(' · '):
+              local.collection.state==='interrupted'?tr('Last check interrupted','Последната проверка е прекъсната'):
+              local.collection.state==='failed'?tr('Store check failed','Проверката е неуспешна'):null,
+            ...[['qualified','verified','потвърдени'],['processed','processed','обработени'],
+              ['failed','failed checks','неуспешни проверки'],['withheld','withheld','без потвърдена оферта'],
+              ['pending','pending','чакащи']].map(([key,en,bg])=>Number.isInteger(local.collection[key])?`${local.collection[key]} ${tr(en,bg)}`:null),
+            local.collection.state==='interrupted'||(local.collection.state!=='working'&&local.collection.incomplete)
+              ?tr('Check again to continue','Провери отново за продължение'):null,
+          ].filter(Boolean).join(' · ')}</Label>}
         </>}
         <Tap label="Import catalogue backup" onPress={()=>changeBackup(true)}><Label>{tr('Import catalogue backup','Внеси архив на каталога')}</Label></Tap>
         <Tap label="Export private backup" onPress={()=>changeBackup(false)}><Label>{tr('Export private backup','Запази личен архив')}</Label></Tap>

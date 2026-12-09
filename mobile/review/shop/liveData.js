@@ -23,3 +23,21 @@ export function liveProducts(items, now, includeUnavailable=false, historical=fa
     }];
   });
 }
+
+export const catalogueEligible = item => !['retired','upcoming'].includes(item.status);
+
+export function catalogueView(cached, live, now) {
+  const active = liveProducts(live.filter(catalogueEligible), now);
+  const retained = liveProducts(cached, now, true, true);
+  const products = [...new Map([...retained, ...active].map(item => [item.id, item])).values()];
+  return {active, products, browsable:products.filter(catalogueEligible)};
+}
+
+export function filterCatalogue(products, {query, theme, cap, sort}) {
+  const text=query.trim().toLowerCase();
+  const maximum=cap?Number(cap.replace(',','.')):Infinity;
+  const price=item=>item.price??item.lastKnownPrice??Infinity;
+  const matches=products.filter(item=>(theme==='All'||item.theme===theme) &&
+    (item.name+' '+item.id).toLowerCase().includes(text) && (!Number.isFinite(maximum)||price(item)<=maximum));
+  return sort?matches.sort((a,b)=>price(a)-price(b)):matches;
+}

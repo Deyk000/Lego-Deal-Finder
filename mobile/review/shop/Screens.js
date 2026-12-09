@@ -2,6 +2,7 @@ import React,{useState} from 'react';
 import {Linking,ScrollView,TextInput,View} from 'react-native';
 import {ArrowDownRight,ArrowUpRight,Bell,BellOff,ChevronLeft,ChevronRight,Heart,Search,SlidersHorizontal} from 'lucide-react-native';
 import {Discount,Heading,IconButton,ImagePlate,Label,Money,ProductCard,Save,Spark,Tap,row,spread,useShop} from './ui';
+import {filterCatalogue} from './liveData';
 import links from './listing-links.json';
 
 function SearchField({value,onChange,onOpen}){
@@ -60,11 +61,10 @@ export function Browse(){
   const {p,tr,browsable,browseLayout:layout,session,updateSession}=useShop();
   const {query,theme,filter,sort,cap}=session.browse;
   const updateBrowse=fields=>updateSession(previous=>({...previous,browse:{...previous.browse,...fields}}));
-  const items=browsable.filter(m=>!cap||m.price!==null&&m.price<=Number(cap.replace(',','.'))).filter(m=>(theme==='All'||m.theme===theme)&&(m.name+' '+m.id).toLowerCase().includes(query.trim().toLowerCase()));
-  if(sort)items.sort((a,b)=>(a.price??Infinity)-(b.price??Infinity));
+  const items=filterCatalogue(browsable,session.browse);
   return <><Heading>{tr('Browse','Каталог')}</Heading><OfflineNotice/><SearchField value={query} onChange={query=>updateBrowse({query})}/>
     <View style={{...spread,marginVertical:6}}><Tap label="Filter" onPress={()=>updateBrowse({filter:!filter})} style={{...row,gap:7,flexShrink:1}}><SlidersHorizontal color={p.ink} size={17}/><Label weight="600" size={14} style={{flexShrink:1}}>{theme==='All'?tr('All themes','Всички теми'):theme}</Label></Tap>
-    <Tap label="Sort" onPress={()=>updateBrowse({sort:!sort})}><Label size={14} color={p.accent}>{sort?tr('Lowest price ↑','Най-ниска цена ↑'):tr('Sort by price','Подреди по цена')}</Label></Tap></View>
+    <Tap label="Sort" onPress={()=>updateBrowse({sort:!sort})}><Label size={14} color={p.accent}>{sort?tr('Price ↑','Цена ↑'):tr('Sort by price','Подреди по цена')}</Label></Tap></View>
     {filter&&<TextInput accessibilityLabel="Maximum price" placeholder={tr('Maximum price (€)','Максимална цена (€)')} placeholderTextColor={p.muted} keyboardType="decimal-pad" value={cap} onChangeText={v=>{if(/^\d*(?:[.,]\d{0,2})?$/.test(v))updateBrowse({cap:v});}} style={{padding:12,color:p.ink,backgroundColor:p.soft}}/>}
     {filter&&<View style={{...row,flexWrap:'wrap',gap:6}}>{['All',...new Set(browsable.map(m=>m.theme))].map(t=><Tap key={t} label={t} onPress={()=>updateBrowse({theme:t,filter:false})} style={{paddingHorizontal:10,backgroundColor:p.soft}}><Label>{t==='All'?tr('All','Всички'):t}</Label></Tap>)}</View>}
     <View testID="browse-grid" style={{flexDirection:'row',flexWrap:'wrap',gap:layout.gap,rowGap:22}}>{items.map(m=><ProductCard key={m.id} product={m} selected={session.detailId?session.detailId===m.id:undefined} width={layout.cardWidth} height={layout.medium?158:137}/>)}</View>
@@ -144,7 +144,7 @@ export function Details({m,back}){
     <Heading right={<Tap label="History range" onPress={()=>updateDetail({week:!week,observation:null})}><Label size={13} color={p.accent}>{week?tr('7 days','7 дни'):tr('30 days','30 дни')} ▾</Label></Tap>}>{tr('Price history','История на цената')}</Heading>
     {history.length>1?<><View style={spread}><Label color={p.muted} size={12}>{money(history[0])}</Label><Label size={12} color={p.down}>{money(m.price)}</Label></View><Tap label="Inspect observations" onPress={e=>{const x=e.nativeEvent.locationX;updateDetail({observation:Number.isFinite(x)?Math.max(0,Math.min(history.length-1,Math.round(x/Math.max(1,chartWidth)*(history.length-1)))):((observation??-1)+1)%history.length});}}><Spark large values={history} width={Math.max(1,chartWidth)} height={layout.medium?96:64}/></Tap>{observation!==null&&observation<history.length&&<Label size={13}>{review?new Date(Date.UTC(2026,11,7)-(history.length-1-observation)*3*86400000).toISOString().slice(0,10):chartDays[observation]} · {money(history[observation])}</Label>}<View style={spread}><Label color={p.muted} size={12}>{review?(week?'01.12':'07.11'):chartDays[0]}</Label><Label size={12} color={p.muted}>{review?'07.12':chartDays.at(-1)}</Label></View></>:<Label>{tr('More observations needed','Нужни са още наблюдения')}</Label>}</>:<>
       <Label>{review||m.status==='retired'?tr('Retired · no current offers','Спрян · няма текущи оферти'):tr('No verified offer','Няма потвърдена оферта')}</Label>
-      {m.lastKnownPrice!=null&&<Label color={p.muted} size={13}>{tr('Last known price','Последна известна цена')} {money(m.lastKnownPrice)} · {new Intl.DateTimeFormat(tr('en-GB','bg-BG'),{dateStyle:'medium',timeStyle:'short'}).format(m.lastChecked*1000)}</Label>}
+      {m.lastKnownPrice!=null&&<Label color={p.muted} size={13}>{tr('Last known price','Последна известна цена')} {money(m.lastKnownPrice)} · {new Intl.DateTimeFormat(tr('en-GB','bg-BG'),{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Sofia'}).format(m.lastChecked*1000)}</Label>}
       {history.length>0&&<><Heading>{tr('Price history','История на цената')}</Heading>
         <Spark large values={history} width={Math.max(1,chartWidth)} height={layout.medium?96:64}/>
         {history.slice(-7).map((price,i)=><Label key={chartDays.slice(-7)[i]} size={13}>{chartDays.slice(-7)[i]} · {money(price)}</Label>)}
