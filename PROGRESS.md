@@ -55,3 +55,5 @@ Measured a full live retailer window, verified that all 647 COMSED candidates ha
 ## 2026-12-09
 
 Standalone Phase 1 branched from confirmed GitHub main at 0da3dea. Added versioned Expo SQLite with local matching, offline catalogue and history, wishlist/settings persistence and checksum-validated portable backups. The Python API remains compatible. SQLite and paused-API Web regression checks passed. No native device verification or Windows private snapshot import was performed.
+
+Standalone Phase 2 checkpoint: BravoStore public UCP discovery confirmed, including search and lookup capabilities. Its Web Bot Auth requirement prevents this environment from collecting the Sofia assortment. Added independently tested Sofia pagination, resumable refresh state, EU identity and Bulgarian delivery gates, and a private capture exporter. No production snapshot created. All 25 Python and 14 JavaScript tests and the continuity ledger check passed.

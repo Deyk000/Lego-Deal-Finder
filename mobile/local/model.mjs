@@ -1,7 +1,7 @@
 const numberPattern=/^\d{4,7}$/;
 const dayPattern=/^\d{4}-\d{2}-\d{2}$/;
 const gtinPattern=/^\d{8,14}$/;
-const hosts=new Set(['comsed.net','www.ozone.bg','bricks.bg']);
+const hosts=new Set(['comsed.net','www.ozone.bg','bricks.bg','lego.bravostore.bg']);
 const states=new Set(['active','retiring_soon','retired','upcoming','unavailable','unknown']);
 const epoch=n=>Number.isSafeInteger(n)&&n>=0;
 const positive=n=>Number.isSafeInteger(n)&&n>0;
@@ -23,7 +23,8 @@ export function cleanItem(input){
     input.offers.length>100|| (input.price_history?.length??0)>15000)throw Error('Invalid catalogue record');
   const offers=input.offers.map(offer=>{
     const url=https(offer?.url,hosts);
-    if(!url || !text(offer.retailer,80)||!positive(offer.price_eur_cents)||!epoch(offer.checked)||
+    if(!url || (new URL(url).hostname==='lego.bravostore.bg' &&
+      !/^https:\/\/lego\.bravostore\.bg\/products\/[a-z0-9][a-z0-9-]*$/.test(url)) || !text(offer.retailer,80)||!positive(offer.price_eur_cents)||!epoch(offer.checked)||
       !epoch(offer.valid_until)||offer.valid_until<offer.checked||
       (offer.shipping_eur_cents!=null&&!epoch(offer.shipping_eur_cents)))throw Error('Invalid offer evidence');
     return {url,retailer:offer.retailer,price_eur_cents:offer.price_eur_cents,checked:offer.checked,

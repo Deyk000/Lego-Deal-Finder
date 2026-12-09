@@ -1,0 +1,123 @@
+import {keyFor} from '../model.mjs';
+
+const hours = n => n*3600;
+export const collectionInterval = hours(24);
+export const wishlistInterval = hours(12);
+const retryDelay = failures => Math.min(hours(6),60*2**Math.min(failures,9));
+
+export class SourcePause extends Error {
+  constructor(message, retryAt) {
+    super(message);
+    this.retryAt = retryAt;
+  }
+}
+
+// The reader is supplied by the source integration. It must enforce its own
+// authorization, permitted destinations, request limits, and Retry-After.
+export function retailerCollection(adapter, store, reader, clock) {
+  let running = null;
+  async function step({wishlist=[], maxJobs=8}={}) {
+    if (!reader?.authorized) return {state:'authorization_required',pages:0,checked:0};
+    const now = clock();
+    const saved = await store.read(adapter.key);
+    const state = saved ?? {cursor:adapter.collection,discoverAt:0,discoveryFailures:0,jobs:{},pausedUntil:0};
+    const limit = Math.max(0,Math.min(16,Number.isInteger(maxJobs)?maxJobs:8));
+    const result = {state:'complete',pages:0,checked:0,failed:0,qualified:0};
+    if (state.pausedUntil > now) return {...result,state:'paused'};
+    const requested = new Set(wishlist);
+    const isSaved = job => requested.has(job.number);
+    const due = Object.entries(state.jobs).filter(([,job]) => job.retryAt <= now &&
+      (!job.lastSuccess || job.lastSuccess+(isSaved(job)?wishlistInterval:collectionInterval)<=now));
+    due.sort(([,a],[,b]) => Number(isSaved(b))-Number(isSaved(a)) ||
+      Number(!a.lastSuccess)-Number(!b.lastSuccess) || (a.lastSuccess??0)-(b.lastSuccess??0));
+
+    const pause = error => {
+      if (error instanceof SourcePause && Number.isSafeInteger(error.retryAt) && error.retryAt>now) {
+        state.pausedUntil = error.retryAt;
+        result.state = 'paused';
+      }
+    };
+    async function check(url, job) {
+      let record;
+      try {
+        record = await reader.product(url);
+        record = await adapter.verify(record,url,clock());
+      } catch (error) {
+        pause(error);
+        job.failures++;
+        job.retryAt = Math.max(state.pausedUntil,clock()+retryDelay(job.failures));
+        result.failed++;
+        await store.write(adapter.key,state);
+        return;
+      }
+      job.number = record.number;
+      job.lastSuccess = record.checked;
+      job.failures = 0;
+      job.retryAt = 0;
+      await store.write(adapter.key,state,record);
+      result.checked++;
+      if (record.offer) result.qualified++;
+    }
+
+    // Reserve room for discovery even while an existing queue is large. Scan
+    // one page per pass and commit its cursor together with its candidate URLs.
+    let used = 0;
+    const discoverDue = state.discoverAt <= now;
+    for (const [url,job] of due.slice(0,discoverDue?Math.max(0,limit-1):limit)) {
+      used++;
+      await check(url,job);
+      if (result.state === 'paused') return result;
+    }
+    if (discoverDue && used<limit) {
+      const target = state.cursor ?? adapter.collection;
+      let page;
+      try {
+        const response = await reader.page(target);
+        page = adapter.discover(response.body,target,response.url);
+      } catch (error) {
+        pause(error);
+        state.discoveryFailures++;
+        state.discoverAt = Math.max(state.pausedUntil,clock()+retryDelay(state.discoveryFailures));
+        result.failed++;
+        await store.write(adapter.key,state);
+        return result;
+      }
+      for (const url of page.candidates) state.jobs[url] ??= {failures:0,retryAt:0};
+      state.cursor = page.next;
+      state.discoverAt = page.next?0:clock()+collectionInterval;
+      state.discoveryFailures = 0;
+      await store.write(adapter.key,state);
+      result.pages++;
+    }
+    return result;
+  }
+  return {
+    run(options) {
+      if (!running) running = step(options).finally(()=>{running=null;});
+      return running;
+    },
+  };
+}
+
+// Production retains provenance and same-day low prices while keeping imported
+// retailer observations historical. Multiple URLs for a set cannot duplicate it.
+export function collectedSnapshot(records) {
+  const items = new Map(), archive = new Map();
+  for (const record of records) {
+    for (const evidence of record.archive) archive.set(evidence.kind+'\0'+evidence.key,evidence);
+    if (!record.item) continue;
+    const key = keyFor(record.item);
+    const saved = items.get(key);
+    const item = {...record.item,offers:[],price_history:[...(saved?.price_history??[]),...record.item.price_history]};
+    const days = new Map();
+    for (const point of item.price_history) {
+      const previous = days.get(point.day);
+      if (!previous || point.price_eur_cents < previous.price_eur_cents) days.set(point.day,point);
+    }
+    item.price_history = [...days.values()].sort((a,b)=>a.day.localeCompare(b.day));
+    const last = [...(saved?.offers??[]),...(record.offer?[record.offer]:[])].sort((a,b)=>b.checked-a.checked||a.price_eur_cents-b.price_eur_cents);
+    item.offers = last.length?[last[0]]:[];
+    items.set(key,item);
+  }
+  return {items:[...items.values()],archive:[...archive.values()]};
+}

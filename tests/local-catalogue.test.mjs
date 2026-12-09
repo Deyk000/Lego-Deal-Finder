@@ -107,3 +107,24 @@ test('a late SQLite insert error rolls back rows and preferences together',async
   assert.equal(restored.archive.filter(x=>x.kind==='listing').length,1);
   db.close();
 });
+
+test('retailer collection commits cursor and evidence together and keeps both out of live offers',async()=>{
+  const db=adapter(':memory:');
+  const repo=await sqliteRepository(db);
+  await repo.set('wishlist',{revision:2,entries:{}});
+  const offer={...item.offers[0],retailer:'LEGO BravoStore',url:'https://lego.bravostore.bg/products/dodge-42234'};
+  const state={cursor:'https://lego.bravostore.bg/collections/lego-store-sofia?page=2',jobs:{}};
+  const record={item,offer,archive:[{kind:'listing',key:'bravo',payload:{url:offer.url,set_number:'42234'}}]};
+  await db.execAsync("CREATE TRIGGER stop_evidence BEFORE INSERT ON archive BEGIN SELECT RAISE(ABORT,'test write failure'); END");
+  await assert.rejects(repo.retailerStore.write('bravostore',state,record),/test write failure/);
+  assert.equal(await repo.retailerStore.read('bravostore'),null);
+  assert.equal((await repo.read()).items.length,0);
+  await db.execAsync('DROP TRIGGER stop_evidence');
+  await repo.retailerStore.write('bravostore',state,record);
+  assert.deepEqual(await repo.retailerStore.read('bravostore'),state);
+  assert.equal((await repo.get('wishlist')).revision,2);
+  assert.equal(liveProducts((await repo.read()).items,1700000000000,true,true)[0].offers.length,0);
+  const snapshot=await encodeBundle(await repo.snapshot(),hash);
+  assert(!snapshot.includes('lego-store-sofia'));
+  db.close();
+});

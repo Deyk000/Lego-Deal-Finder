@@ -90,6 +90,13 @@ export function catalogueRepository(storage) {
       for(const [row,payload] of encoded)lastPayload.set(keyFor(row),payload);
       return storage.items();
     }),
+    retailerStore:{
+      read:source=>serial(()=>storage.preference('retailer.collection.'+source)),
+      write:(source,state,record)=>serial(()=>storage.write({
+        rows:record?.item?[cleanItem({...record.item,offers:record.offer?[record.offer]:[]})]:[],
+        archive:record?.archive??[],prefs:{['retailer.collection.'+source]:state},historical:true,
+      })),
+    },
     import:(bundle)=>serial(async()=>{
       const rows=bundle.items.map(cleanItem);
       const prefs={};
