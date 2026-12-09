@@ -67,6 +67,9 @@ with sync_playwright() as pw:
     assert 265 <= box_browse['width'] <= 335, box_browse
     fit_columns(2)
     page.screenshot(path=args.captures/'fold-unfolded-browse-detail.png')
+    history=detail.get_by_text('Price history',exact=True)
+    history.scroll_into_view_if_needed()
+    page.screenshot(path=args.captures/'fold-unfolded-price-history.png')
     click('Comparison basis', detail)
     detail.get_by_text('Delivered ↑', exact=True).wait_for()
     resize(344, 882)
@@ -150,6 +153,7 @@ with sync_playwright() as pw:
     no_overflow()
     click('Settings')
     panel.get_by_text('Настройки',exact=True).wait_for()
+    panel.get_by_text('Тъмна',exact=False).wait_for()
     click('Close panel')
     assert errors==[], errors
     browser.close()

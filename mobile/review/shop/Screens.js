@@ -67,7 +67,7 @@ export function Browse(){
     <Tap label="Sort" onPress={()=>updateBrowse({sort:!sort})}><Label size={14} color={p.accent}>{sort?tr('Lowest price ↑','Най-ниска цена ↑'):tr('Sort by price','Подреди по цена')}</Label></Tap></View>
     {filter&&<TextInput accessibilityLabel="Maximum price" placeholder={tr('Maximum price (€)','Максимална цена (€)')} placeholderTextColor={p.muted} keyboardType="decimal-pad" value={cap} onChangeText={v=>{if(/^\d*(?:[.,]\d{0,2})?$/.test(v))updateBrowse({cap:v});}} style={{padding:12,color:p.ink,backgroundColor:p.soft}}/>}
     {filter&&<View style={{...row,flexWrap:'wrap',gap:6}}>{['All',...new Set(browsable.map(m=>m.theme))].map(t=><Tap key={t} label={t} onPress={()=>updateBrowse({theme:t,filter:false})} style={{paddingHorizontal:10,backgroundColor:p.soft}}><Label>{t==='All'?tr('All','Всички'):t}</Label></Tap>)}</View>}
-    <View testID="browse-grid" style={{flexDirection:'row',flexWrap:'wrap',gap:layout.gap,rowGap:22}}>{items.map(m=><ProductCard key={m.id} product={m} width={layout.cardWidth} height={layout.medium?158:137}/>)}</View>
+    <View testID="browse-grid" style={{flexDirection:'row',flexWrap:'wrap',gap:layout.gap,rowGap:22}}>{items.map(m=><ProductCard key={m.id} product={m} selected={session.detailId?session.detailId===m.id:undefined} width={layout.cardWidth} height={layout.medium?158:137}/>)}</View>
     {!items.length&&<Label>{tr('No matching sets','Няма съвпадения')}</Label>}</>;
 }
 export function Deals(){

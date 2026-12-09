@@ -3,6 +3,8 @@
 
 Standalone migration approved on 9 December 2026. STANDALONE.md records the Phase 1 boundary and continuation. The existing backend remains compatible and remains optional for the Android manual direct collection path. STANDALONE.md records the strict availability boundary and open device verification.
 
+The approved five destinations adapt to available window space, including Fold cover and unfolded browsing. STANDALONE.md documents viewport verification and Android hardware acceptance requirements.
+
 ## 1. Project Vision
 
 Act as a senior mobile product designer, software architect, full-stack engineer, data engineer and quality assurance engineer.

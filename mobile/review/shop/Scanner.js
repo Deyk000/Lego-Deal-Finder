@@ -10,13 +10,16 @@ import {IconButton,ImagePlate,Label,Money,Save,Tap,row,spread,useShop} from './u
 
 export default function Scanner({close}){
   const {p,tr,open,byId,review,recognize,offline,layout,session,updateSession}=useShop(),cam=useRef(null),[permission,request]=useCameraPermissions();
-  const [torch,setTorch]=useState(false),[foreground,setForeground]=useState(AppState.currentState!=='background');
+  const [torch,setTorch]=useState(false),[foreground,setForeground]=useState(AppState.currentState==='active'||AppState.currentState===null);
   const {manual,number}=session.scanner;
   const updateScanner=fields=>updateSession(previous=>({...previous,scanner:{...previous.scanner,...fields}}));
   const [matches,setMatches]=useState([]),[note,setNote]=useState(''),[photo,setPhoto]=useState(null),[failed,fail]=useState(false);
   const {height}=useWindowDimensions();
+  const sideBySide=layout.browseSplit&&height<=480;
+  const scannerColumn=sideBySide?{flex:1,minWidth:0}:null;
   const availableHeight=Math.max(138,Math.min(layout.medium?460:560,height-270));
-  const viewfinderHeight=manual||matches.length?Math.min(260,availableHeight):availableHeight;
+  const viewfinderHeight=sideBySide?Math.max(138,Math.min(290,height-140)):
+    manual||matches.length?Math.min(260,availableHeight):availableHeight;
   const live=foreground&&permission?.granted&&!failed&&!photo;
   useEffect(()=>{
     const subscription=AppState.addEventListener('change',state=>setForeground(state==='active'));
@@ -43,11 +46,11 @@ export default function Scanner({close}){
     }
   };
   useEffect(()=>{
-    if(!manual)return;
+    if(!manual||!foreground)return;
     if(!/^\d{4,7}$/.test(number)){lookupRequest.current?.abort();return;}
     const timer=setTimeout(()=>lookup([number]),350);
     return ()=>{clearTimeout(timer);lookupRequest.current?.abort();};
-  },[number,manual]);
+  },[number,manual,foreground]);
   const inspect=async uri=>{
     const epoch=++photoEpoch.current;
     lookupRequest.current?.abort();
@@ -78,14 +81,16 @@ export default function Scanner({close}){
     }catch{fail(true);setNote(tr('Camera unavailable','Камерата е недостъпна'));}
   };
   const gallery=async()=>{try{const result=await Picker.launchImageLibraryAsync({mediaTypes:['images']});if(!result.canceled)await inspect(result.assets[0].uri);}catch{updateScanner({manual:true});}};
-  return <ScrollView testID="page-Scan" keyboardShouldPersistTaps="handled" style={{flex:1,backgroundColor:'#171b1e'}} contentContainerStyle={{width:'100%',maxWidth:layout.scannerWidth,alignSelf:'center',padding:layout.gutter,gap:12,flexGrow:1}}>
+  return <ScrollView testID="page-Scan" keyboardShouldPersistTaps="handled" style={{flex:1,backgroundColor:'#171b1e'}} contentContainerStyle={{width:'100%',maxWidth:sideBySide?Math.min(layout.contentWidth,760):layout.scannerWidth,alignSelf:'center',padding:layout.gutter,gap:12,flexGrow:1}}>
     <View style={spread}><IconButton icon={X} color="white" label="Close scan" onPress={close}/><Label color="white" weight="600" size={18}>{tr('Scan a set','Сканирай комплект')}</Label><IconButton icon={Flashlight} color={torch?'#c3d6ff':'white'} label="Flashlight" onPress={()=>setTorch(!torch)}/></View>
     <Label color="#d7dddf" size={13} style={{textAlign:'center'}}>{live?tr('Aim at the barcode or set number','Насочи към баркода или номера'):photo?tr('Selected photograph','Избрана снимка'):(review?tr('Camera preview · sample box','Преглед на камерата · примерна кутия'):tr('Camera preview','Преглед на камерата'))}</Label>
-    <View testID="viewfinder" style={{height:viewfinderHeight,backgroundColor:'#353b3d',justifyContent:'center',alignItems:'center',overflow:'hidden',borderRadius:10}}>
+    <View style={{flexDirection:sideBySide?'row':'column',alignItems:sideBySide?'flex-start':'stretch',gap:12}}>
+    <View testID="viewfinder" style={{...scannerColumn,height:viewfinderHeight,backgroundColor:'#353b3d',justifyContent:'center',alignItems:'center',overflow:'hidden',borderRadius:10}}>
       {live?<CameraView ref={cam} style={{width:'100%',height:'100%'}} facing="back" enableTorch={torch} barcodeScannerSettings={{barcodeTypes:packageBarcodeTypes}} onMountError={()=>fail(true)} onBarcodeScanned={matches.length||manual?undefined:scanBarcode}/>:
       (photo||review)&&<Image source={photo?{uri:photo}:byId('10311')?.photos[1]} style={{width:'84%',height:'82%',backgroundColor:'white',borderRadius:4}} resizeMode="contain"/>}
       {[0,1,2,3].map(i=><View key={i} pointerEvents="none" style={{position:'absolute',width:26,height:26,borderColor:'#d1e4ff',[i<2?'top':'bottom']:13,[i%2?'right':'left']:12,[i<2?'borderTopWidth':'borderBottomWidth']:3,[i%2?'borderRightWidth':'borderLeftWidth']:3}}/>)}
     </View>
+    <View style={{...scannerColumn,gap:12}}>
     <View style={{...spread,paddingHorizontal:12}}>
       <IconButton label="Gallery" icon={Gallery} color="white" onPress={gallery}/>
       <Tap label="Camera" onPress={shoot} style={{alignItems:'center',borderRadius:30,width:58,height:58,backgroundColor:'white',borderWidth:4,borderColor:'#a0abae'}}><Camera color="#242a2c" size={23}/></Tap>
@@ -98,5 +103,6 @@ export default function Scanner({close}){
     {matches.map(m=><View key={m.id} style={{backgroundColor:p.panel,padding:12,borderRadius:8,gap:6}}>
       <Label size={13} color={p.muted}>{tr('Confirm match','Потвърди съвпадението')}</Label><View style={{...row,gap:10}}><ImagePlate product={m} height={72} style={{width:75}}/><View style={{flex:1}}><Label weight="600">{m.name}</Label><Label size={13}>#{m.id}</Label>{m.price!==null?<Money amount={m.price}/>:<Label size={13}>{m.status==='retired'?tr('Retired set','Спрян комплект'):tr('No verified offer','Няма потвърдена оферта')}</Label>}</View><Save product={m}/></View>
       <Tap label="Compare prices" onPress={()=>{close();open(m);}}><Label weight="600" color={p.accent}>{m.price!==null?tr('Compare prices','Сравни цените'):tr('View set','Виж комплекта')} →</Label></Tap></View>)}
+    </View></View>
   </ScrollView>;
 }

@@ -197,6 +197,7 @@ function Shop(){
           <Tap label="Check Bulgarian stores" onPress={()=>local.collect(saved)}><Label>{tr('Check Bulgarian stores','Провери българските магазини')}</Label></Tap>
           {local.collection&&<Label color={p.muted} accessibilityLiveRegion="polite">{local.collection.state==='working'
             ? [tr('Checking','Проверка'),local.collection.name].filter(Boolean).join(' · ')
+            : local.collection.state==='interrupted' ? tr('Last check interrupted · check again to continue','Последната проверка е прекъсната · провери отново')
             : local.collection.state==='failed' ? tr('Store check failed','Проверката е неуспешна')
             : `${local.collection.qualified} ${tr('verified','потвърдени')} · ${local.collection.issues} ${tr('failed checks','неуспешни проверки')}${local.collection.pending?tr(' · Check again to continue',' · Провери отново за продължение'):''}`}</Label>}
         </>}

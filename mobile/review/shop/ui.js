@@ -13,8 +13,8 @@ export function Label({children,size=15,weight='400',color,style,lines,...props}
   const {p}=useShop();
   return <Text {...props} numberOfLines={lines} style={[{color:color||p.ink,fontSize:size,fontWeight:weight,letterSpacing:size>=20?-0.7:-0.15},style]}>{children}</Text>;
 }
-export function Tap({label,onPress,children,style,testID}){
-  return <Pressable accessibilityRole="button" accessibilityLabel={label} testID={testID} onPress={onPress} style={({pressed})=>[{minHeight:44,minWidth:44,justifyContent:'center',opacity:pressed?0.7:1},style]}>{children}</Pressable>;
+export function Tap({label,onPress,children,style,testID,selected}){
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} testID={testID} accessibilityState={selected===undefined?undefined:{selected}} onPress={onPress} style={({pressed})=>[{minHeight:44,minWidth:44,justifyContent:'center',opacity:pressed?0.7:1},style]}>{children}</Pressable>;
 }
 export function IconButton({icon:Icon,label,onPress,color,style,fill}){
   const {p}=useShop();
@@ -33,10 +33,10 @@ export function Save({product,overlay=false}){
 }
 export function Money({amount,size=20}){const {money}=useShop();return <Label size={size} weight="700">{money(amount)}</Label>;}
 export function Discount({value}){const {p}=useShop();return value>0?<Label size={12} weight="700" color={p.down} style={{backgroundColor:p.good,paddingHorizontal:5,paddingVertical:2,borderRadius:4}}>−{value}%</Label>:null;}
-export function ProductCard({product,width,height=140}){
+export function ProductCard({product,width,height=140,selected}){
   const {open,tr,p}=useShop();
   return <View style={{width,gap:6}}>
-    <View><Tap label={product.name} onPress={()=>open(product)}><ImagePlate product={product} height={height} style={{padding:13,paddingTop:25}}/></Tap><Save product={product} overlay/></View>
+    <View><Tap label={product.name} selected={selected} onPress={()=>open(product)}><ImagePlate product={product} height={height} style={{padding:13,paddingTop:25,borderWidth:selected?1:0,borderColor:p.accent}}/></Tap><Save product={product} overlay/></View>
     <Tap label={'#'+product.id} onPress={()=>open(product)} style={{justifyContent:'flex-start',gap:4}}>
       <Label size={12} color={p.muted}>{product.theme}</Label><Label size={16} weight="600" lines={2}>{product.name}</Label>
       <View style={{...row,gap:6,flexWrap:'wrap'}}>{product.price!==null?<Money amount={product.price} size={19}/>:<Label size={12} color={p.muted}>{tr('No current price','Няма текуща цена')}</Label>}<Discount value={product.discount}/></View>

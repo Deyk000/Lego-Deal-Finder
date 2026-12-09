@@ -85,10 +85,27 @@ If GitHub already contains the checkpoint, use `git pull --ff-only origin featur
 
 ## Phase 3 — adaptive shopping interface
 
-The shopping shell measures logical window width and subtracts the left and right safe insets. One layout model supplies gutters, card widths, panel limits and font-scale-aware column counts. Below the two-pane threshold, a selected product opens in the existing full-width detail flow. On a sufficiently wide Browse window the same mounted catalogue stays on the left and the selected product appears on the right. Other destinations retain the same five-item navigation. Wide Deals and Wishlist use paired rows, Home fits more suggestions, and Scanner and Settings get bounded widths and scrollable controls for short windows. The chart measures its actual pane instead of assuming it fills the device. No device-model checks are involved.
+The shopping shell measures logical window width and subtracts the left and right safe insets. One layout model supplies gutters, card widths, panel limits and font-scale-aware column counts. Below the two-pane threshold, a selected product opens in the existing full-width detail flow. On a sufficiently wide Browse window the same mounted catalogue stays on the left and the selected product appears on the right. Other destinations retain the same five-item navigation. Wide Deals and Wishlist use paired rows, Home fits more suggestions, and Scanner and Settings get bounded widths and scrollable controls for short windows. The chart measures its actual pane instead of assuming it fills the device. The same layout rules apply to every device.
 
-The local navigation session saves the destination, exact selected set number, Browse search/filters/sort, detail choices, target-price draft, scanner's manual number and recent scroll offsets. The existing appearance and wishlist stores remain authoritative for preferences and saved items. The same mounted views retain their state across an ordinary resize. A local session reload restores the saved state after content is available. If grid reflow shortens a list, the available scroll extent still determines where scrolling can stop. No photographic scan, credentials or runtime catalogue data are added to the navigation store.
+The local navigation session saves the destination, exact selected set number, Browse search/filters/sort, detail choices, target-price draft, scanner's manual number and recent scroll offsets. The existing appearance and wishlist stores remain authoritative for preferences and saved items. The same mounted views retain their state across an ordinary resize. A local session reload restores the saved state after content is available. If grid reflow shortens a list, the available scroll extent still determines where scrolling can stop. The navigation store holds UI state only.
 
-The Android scanner mounts the live camera while the scanner is active and the app is in the foreground. Camera recognition and checkout data use the existing paths. A running retailer check and its progress subscribers are independent of the screen component lifecycle inside a running JS process. A process death interrupts the foreground request. The persisted retailer queues remain available for the next manual check. Phase 3 adds no automatic retailer runs.
+The Android scanner mounts the live camera while the scanner is active and the app is in the foreground. Camera recognition and checkout data use the existing paths. A running retailer check and its progress subscribers are independent of the screen component lifecycle inside a running JS process. A process death interrupts the foreground request. The persisted retailer queues and last progress summary remain available for the next manual check. Phase 3 adds no automatic retailer runs.
 
 The Android activity configuration already supports window and screen-layout changes and keyboard resize. Safe-area insets cover platform-reported cutouts and system bars. No hinge-region API or dual-display occlusion support is claimed. Verify actual Fold5 cover-to-inner transitions, split-screen edge insets, Flex Mode, camera and the Android keyboard on hardware. Browser viewport changes and a reload verify layout and persistence behavior; Metro export verifies the Android JavaScript bundle.
+
+
+### Adaptive verification and Windows recovery
+
+Run `python scripts/qa/adaptive_shop.py --captures /path/to/private/captures` against the local Web export and a live catalogue API. The suite exercised widths of 280, 320, 360, 390, 412, 600, 673, 720, 768, 840 and 1024 logical pixels. It checked split Browse and compact details while resizing without reload, a short window, all five destinations, English/light and Bulgarian/dark, increased browser text size, scanner manual recognition, price sorting, target drafts, filter restoration and scroll recovery. The private screenshot pack contains cover and unfolded details, expanded price history, compact Browse, the landscape scanner and short Settings. The 25 Python and 23 JavaScript tests and continuity validation passed. Web and Android Metro exports passed. Physical Fold5 and Xiaomi acceptance remains open.
+
+Place `brickwatch-standalone-phase3-adaptive.bundle` in the clean Windows clone and compare its SHA-256 before restoring. The cumulative source bundle uses `7a027d3` as its prerequisite and includes the `standalone-phase3-adaptive` checkpoint.
+
+```powershell
+Get-FileHash .\brickwatch-standalone-phase3-adaptive.bundle -Algorithm SHA256
+git bundle verify .\brickwatch-standalone-phase3-adaptive.bundle
+git fetch .\brickwatch-standalone-phase3-adaptive.bundle refs/heads/feature/standalone-local-first:refs/remotes/recovery/standalone-local-first refs/tags/standalone-phase3-adaptive:refs/tags/standalone-phase3-adaptive
+git switch feature/standalone-local-first
+git merge --ff-only refs/remotes/recovery/standalone-local-first
+```
+
+The next implementation milestone is automatic foreground refresh. Use the existing due queues and retain the one-hour maximum positive offer freshness, source backoff and manual check.

@@ -33,3 +33,5 @@ Audit against PROJECT_SPEC.md on 8 December 2026. **Verified** means exercised a
 Native SQLite persistence, portable migration, offline catalogue and local matching are implemented. The shared SQL and mobile-width Web flows are verified with automated tests. The native installation and private Windows import still need verification on Xiaomi. Network collection and background/local notifications remain later phases. The approved five destinations and existing API remain.
 
 Standalone direct collection: Android Settings entry and SQLite v3 implemented. Installed native execution is unverified. Node live COMSED, Ozone and Bricks.bg checks, three-retailer synthetic tests, web API/offline flow and Android Metro export exercised the respective paths independently. BravoStore and Pazaruvaj authorized access remain unresolved.
+
+Adaptive window support: verified in Chromium at 280–1024 logical pixels, with cover-size and unfolded layouts, viewport transitions, state restoration and short-height scanner and Settings flows. Android JS export succeeded. Physical fold posture, camera continuity and keyboard insets await installed-device testing.

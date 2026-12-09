@@ -7,7 +7,8 @@ import {collectDirect,directCollectionSupported} from './retailers/mobile';
 import {collectionActivity} from './retailers/collectionActivity.mjs';
 import {combineLive} from './retailers/liveOffers.mjs';
 
-const activity=collectionActivity(collectDirect);
+const progressKey='retailer.collection.status';
+const activity=collectionActivity(collectDirect,async progress=>(await getCatalogue()).set(progressKey,progress));
 const directChecked=rows=>rows.reduce((latest,row)=>Math.max(latest,row.checked*1000),0);
 
 export const apiBase = () => process.env.EXPO_PUBLIC_BRICKWATCH_API_URL || (Platform.OS==='web'?'':null);
@@ -66,6 +67,7 @@ export function useLocalCatalogue(review){
     void (async()=>{
       try{
         const store=await getCatalogue();
+        if(directCollectionSupported)activity.restore(await store.get(progressKey));
         const saved=await store.read();
         const directOffers=await store.direct();
         if(alive()){setDirect(directOffers);setCached(saved.items);setLastSync(Math.max(saved.lastSync??0,directChecked(directOffers))||null);if(saved.items.length)setState('offline');}

@@ -64,3 +64,12 @@ test('UI remount resubscribes to retailer progress without starting a second job
   assert.equal(initial.at(-1).state,'working');
   assert.deepEqual(resumed,[{state:'finished',qualified:1,issues:1,pending:true}]);
 });
+
+
+test('rehydrated progress reports a process interruption without starting collection',()=>{
+  const activity=collectionActivity(()=>assert.fail('restoration started collection'));
+  activity.restore({state:'working',name:'Bricks.bg',checked:2});
+  assert.deepEqual(activity.current(),{state:'interrupted',name:'Bricks.bg',checked:2});
+  activity.restore({state:'finished',qualified:7});
+  assert.equal(activity.current().state,'interrupted');
+});
