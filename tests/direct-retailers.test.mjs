@@ -126,3 +126,14 @@ test('manual service creates discoverable live offers, history and deals without
   assert.equal((await imported.direct()).length,0);
   assert.equal(combineLive(items,[],await imported.direct(),now).length,0);
 });
+
+test('new stock removal suppresses the same API listing without suppressing a newer successful capture',()=>{
+  const offer={url:comsedUrl,retailer:'COMSED',checked:now-50,valid_until:now+50,price_eur_cents:4990,shipping_eur_cents:null};
+  const set={set_number:number,variant:'standard',gtin:ean,offers:[offer],price_history:[]};
+  const removal={number,url:comsedUrl,checked:now-25,offer:null};
+  assert.deepEqual(combineLive([], [set], [removal],now)[0].offers,[]);
+  assert.deepEqual(combineLive([], [set], [{...removal,checked:now-60}],now)[0].offers,[offer]);
+  const otherBarcode={...removal,offer,gtin:'5702017814643'};
+  assert.deepEqual(combineLive([set], [], [otherBarcode],now)[0].offers,[]);
+  assert.equal(combineLive([{...set,status:'retired'}], [], [{...otherBarcode,gtin:ean}],now).length,0);
+});

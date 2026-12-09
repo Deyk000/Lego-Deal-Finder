@@ -136,4 +136,4 @@ Standalone Phase 1: local storage, offline catalogue, existing wishlist migratio
 
 Standalone Phase 2 — In Progress. Sofia collection adapter, exact identity and stock gates, resumable collection and importable export verified with fixtures. Blocked for live data pending BravoStore Web Bot Auth or a merchant-approved feed. Existing Python retailers remain active.
 
-Standalone retailer continuation — In Progress. COMSED live workflow verified in Node. Matching Ozone and Bricks.bg ports and Android manual entry are implemented and fixture-tested. Full hardware and live coverage remain open.
+Standalone retailer continuation — Verified in Node for bounded COMSED, Ozone and Bricks.bg live samples, with Android manual entry implemented and fixture-tested. Snapshot restores independently. Installed Android acceptance, full coverage, automatic scheduling and local alerts remain open.

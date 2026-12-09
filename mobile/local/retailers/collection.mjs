@@ -99,7 +99,8 @@ export function retailerCollection(adapter, store, reader, clock) {
       result.pages++;
       onProgress({...result});
       if(adapter.checkNewOnDiscovery){
-        const discovered=page.candidates.filter(([url])=>!state.jobs[url].lastSuccess&&!state.jobs[url].retryAt);
+        const discovered=page.candidates.filter(([url])=>!state.jobs[url].lastSuccess&&!state.jobs[url].retryAt)
+          .sort(([a],[b])=>Number(isSaved(state.jobs[b]))-Number(isSaved(state.jobs[a])));
         for(const [url] of discovered.slice(0,limit-used-1)){
           await check(url,state.jobs[url]);
           if(result.state==='paused')return result;

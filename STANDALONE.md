@@ -55,6 +55,30 @@ The collectors use the German official LEGO product sitemap for candidate identi
 
 The direct observation and queue progress share a transaction. SQLite v3 stores latest direct evidence separately from imported or cached history. Older captures cannot overwrite newer stock state. The live view combines verified local readings and compatible optional API data, expires the result within one hour or when lifecycle evidence ends, and retains original checked times. Deals use the same seven-prior-day minimum, verified regional LEGO list price or current competitor evidence as the Python reference. Snapshot import remains historical. Wishlist and catalogue due targets remain 12 and 24 hours. The manual runner has an optional Wi-Fi restriction through local preferences. Battery and charging information should govern future automatic scheduling. No Android worker, recurring infrastructure or local notification delivery was enabled here.
 
-BravoStore remains inactive. Shopify documents tokenless support for products and collections, but this does not remove BravoStore's site-specific Web Bot Auth requirement for agent access. No store-authorized periodic catalogue feed or historical storage entitlement was exposed in the site's published discovery documents. Shopify's general affiliate programme covers referrals to Shopify and supplies no BravoStore product feed. Preserve the Sofia collection adapter and use only a permitted signing identity or feed if one becomes available. Pazaruvaj.bg remains a mandatory future integration with unresolved access. [Shopify Storefront API](https://shopify.dev/docs/api/storefront/latest#authentication) · [BravoStore access policy](https://lego.bravostore.bg/agents.md)
+BravoStore remains inactive. Shopify documents tokenless support for products and collections, but this does not remove BravoStore's site-specific Web Bot Auth requirement for agent access. Shopify documents self-signing without Cloudflare enrolment. That still needs a stable public verification key and does not establish permission to retain a historical merchant catalogue. No store-authorized periodic catalogue feed or historical storage entitlement was exposed in the site's published discovery documents. Shopify's general affiliate programme covers referrals to Shopify and supplies no BravoStore product feed. Preserve the Sofia collection adapter and use only a permitted signing identity or feed if one becomes available. Pazaruvaj.bg remains a mandatory future integration with unresolved access. [Shopify Storefront API](https://shopify.dev/docs/api/storefront/latest#authentication) · [BravoStore access policy](https://lego.bravostore.bg/agents.md)
 
 For permitted desktop verification or a historical snapshot, run `node scripts/collect-direct.mjs brickwatch-direct-catalogue.json 20 3` with Node 24. Optional set numbers after the limits prioritize members of the discovered catalogue. Check the per-source summary for pagination, accepted and unresolved records, failures and request counts. The command creates a new checksummed private export only when at least one source verifies an offer. It does not import from the old PC runtime database or require that database.
+
+### Live sample and recovery
+
+The 9 December 2026 run processed the COMSED sitemap and bounded Ozone and Bricks page sets. It exported 18 unique LEGO sets across nine themes, 21 retailer listings and observations, and 18 regional lifecycle records. Importing the actual file twice into a clean SQLite v3 repository kept those counts and left the trusted direct-offer table empty. No private runtime database or device record was used.
+
+| Source | Pages processed | Candidates matched to official index | Without an official candidate | Listing attempts | Eligible sets / online listings | Withheld or unsuccessful |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| COMSED | 1 | 637 | 60 | 20 | 13 / 13 | 7 with unclear online evidence |
+| Ozone.bg | 3 | 140 | 2 | 20 | 1 / 1 | 15 stale or changed paths, 4 unresolved regional proofs |
+| Bricks.bg | 2 | 44 | 3 | 20 | 7 / 7 | 1 discontinued, 7 unresolved regional proofs, 2 unmatched identifiers or condition, 3 listing request failures and 1 discovery request failure |
+| BravoStore | 0 | 0 | 0 | 0 | 0 / 0 | Signed access unavailable |
+
+No duplicate candidate URLs were counted within a source. The raw sitemap and link candidates do not support separate accessory, retired and physical-only totals. No record was classified as one of those categories in this bounded sample. The live reader made 133 requests, including 22 COMSED, 24 Ozone and 24 Bricks requests, and 63 identity-source requests. Five Bricks HTTP or transport failures included one confirmed discontinued listing. The 44,964-byte snapshot has SHA-256 `5c0887b98cb10514afa3ce43f72f83e38af8caec3e25e1aaa99b34ef9f157aa0`. The counts describe the bounded sample.
+
+To restore the source checkpoint on Windows, first compare `Get-FileHash .\brickwatch-standalone-phase2-direct.bundle -Algorithm SHA256` with its checksum. Run the following in the existing clone with a clean working tree. The cumulative bundle requires `7a027d3`, which is already in the recovered feature branch's ancestry.
+
+```powershell
+git bundle verify .\brickwatch-standalone-phase2-direct.bundle
+git fetch .\brickwatch-standalone-phase2-direct.bundle refs/heads/feature/standalone-local-first:refs/remotes/recovery/standalone-local-first
+git switch feature/standalone-local-first
+git merge --ff-only refs/remotes/recovery/standalone-local-first
+```
+
+If GitHub already contains the checkpoint, use `git pull --ff-only origin feature/standalone-local-first` on that branch instead. The snapshot is a separate download. Compare its PowerShell SHA-256, then import it in Settings as historical data if desired. Direct collection remains independent of the snapshot.

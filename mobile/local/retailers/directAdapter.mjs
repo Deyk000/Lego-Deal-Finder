@@ -26,8 +26,8 @@ export function directAdapter(source,http,lego,sha256,clock){
         if(!(error instanceof HTTPStatus)||![404,410].includes(error.status)||error.url!==url||error.checked<clock()-600)throw error;
         return {key:url,number,checked:error.checked,state:'discontinued',archive:[]};
       }
-      if(source.productUrl(capture.url)!==url||capture.checked<clock()-600||capture.checked>clock())
-        throw Error('Retailer response is stale or points to a different listing');
+      if(source.productUrl(capture.url)!==url)throw Error('Retailer canonical redirected to a different listing');
+      if(capture.checked<clock()-600||capture.checked>clock())throw Error('Retailer source response is stale');
       observation=source.inspect(capture.body,url,number,capture.checked);
       if(!validEan(observation.ean))throw Error('Invalid European retail barcode');
       const {state,checked,ean}=observation;

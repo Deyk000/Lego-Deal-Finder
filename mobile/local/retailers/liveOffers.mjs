@@ -11,7 +11,7 @@ function verifiedDeal(offers,history,reference,now){
   const competitor=ordered.find(offer=>offer.retailer!==ordered[0].retailer);
   const comparisons=[
     older.length>=7&&['historical_median',older[Math.floor((older.length-1)/2)],best.price_eur_cents,best.valid_until,'item'],
-    reference&&['lego_list_price_'+reference.region,reference.amount,best.price_eur_cents,best.valid_until,'item'],
+    reference&&['lego_list_price_'+reference.region,reference.amount,best.price_eur_cents,Math.min(best.valid_until,reference.validUntil),'item'],
     competitor&&['retailer_comparison',amount(competitor),amount(ordered[0]),Math.min(competitor.valid_until,ordered[0].valid_until),shippingKnown?'delivered':'item'],
   ];
   for(const candidate of comparisons){
@@ -47,7 +47,7 @@ export function combineLive(cached,remote,direct,now){
       if(matching)offers.delete(listing.url);
       if(listing.offer && listing.offer.valid_until>now && item.gtin===listing.gtin){
         offers.set(listing.url,listing.offer);
-        reference??=listing.reference;
+        if(listing.reference)reference??={...listing.reference,validUntil:listing.offer.valid_until};
       }
     }
     const current=[...offers.values()].filter(offer=>offer.checked<=now&&offer.valid_until>now)
