@@ -1,15 +1,19 @@
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useMemo,useRef,useState} from 'react';
 import {AppState,Platform} from 'react-native';
 import {addNetworkStateListener} from 'expo-network';
 import {getCatalogue} from './store';
 import {cleanItem,keyFor,localMatches} from './model.mjs';
+import {collectDirect,directCollectionSupported} from './retailers/mobile';
+import {combineLive} from './retailers/liveOffers.mjs';
 
 export const apiBase = () => process.env.EXPO_PUBLIC_BRICKWATCH_API_URL || (Platform.OS==='web'?'':null);
 
 export function useLocalCatalogue(review){
-  const [cached,setCached]=useState([]),[live,setLive]=useState([]),[clock,tick]=useState(Date.now);
+  const [cached,setCached]=useState([]),[remote,setLive]=useState([]),[clock,tick]=useState(Date.now);
   const [state,setState]=useState('loading'),[lastSync,setLastSync]=useState(null);
-  const refreshRef=useRef(()=>{});
+  const [direct,setDirect]=useState([]),[connected,setConnected]=useState(true),[collection,setCollection]=useState(null);
+  const refreshRef=useRef(()=>{}),collecting=useRef(false);
+  const live=useMemo(()=>combineLive(cached,remote,connected?direct:[],Math.floor(clock/1000)),[cached,remote,direct,connected,clock]);
   useEffect(()=>{
     if(review)return;
     const controller=new AbortController();
@@ -58,20 +62,22 @@ export function useLocalCatalogue(review){
       try{
         const store=await getCatalogue();
         const saved=await store.read();
-        if(alive()){setCached(saved.items);setLastSync(saved.lastSync);if(saved.items.length)setState('offline');}
+        const directOffers=await store.direct();
+        if(alive()){setDirect(directOffers);setCached(saved.items);setLastSync(saved.lastSync);if(saved.items.length)setState('offline');}
       }catch{if(alive())setState('offline');}
       if(alive())void refresh();
     })();
     const offline=()=>{
+      setConnected(false);
       request?.abort();
       if(alive()){setLive([]);setState('offline');}
     };
     const event=AppState.addEventListener('change',next=>{
-      if(next==='active'){offline();void refresh();}
+      if(next==='active'){request?.abort();setLive([]);void refresh();}
     });
     const network=Platform.OS==='web'?null:addNetworkStateListener(next=>{
       if(next.isConnected===false||next.isInternetReachable===false)offline();
-      else if(next.isConnected===true)void refresh();
+      else if(next.isConnected===true){setConnected(true);void refresh();}
     });
     if(Platform.OS==='web'){
       globalThis.addEventListener?.('offline',offline);
@@ -88,7 +94,7 @@ export function useLocalCatalogue(review){
     const hits=localMatches(cached,numbers,barcodes);
     const knownLive=localMatches(live,numbers,barcodes);
     const base=apiBase();
-    if(base===null || state!=='online')return {rows:hits,live:[]};
+    if(base===null || state!=='online')return {rows:hits,live:knownLive};
     const query=new URLSearchParams();
     for(const number of numbers)query.append('number',number);
     for(const barcode of barcodes)query.append('barcode',barcode);
@@ -99,11 +105,30 @@ export function useLocalCatalogue(review){
       const found=items.map(cleanItem);
       if(signal?.aborted)return {rows:[],live:[]};
       getCatalogue().then(store=>store.cache(found)).then(setCached).catch(()=>{});
-      return {rows:[...new Map([...hits,...found].map(row=>[keyFor(row),row])).values()],live:found};
+      return {rows:[...new Map([...hits,...found].map(row=>[keyFor(row),row])).values()],live:combineLive(cached,found,connected?direct.filter(row=>[...found,...hits].some(item=>item.set_number===row.number)):[],Math.floor(Date.now()/1000))};
     }catch(error){
       if(signal?.aborted)throw error;
       return {rows:[...new Map([...hits,...knownLive].map(row=>[keyFor(row),row])).values()],live:[]};
     }
   }
-  return {cached,live,clock,state,lastSync,recognize,refresh:()=>refreshRef.current(),setCached};
+  async function collect(wishlist){
+    if(!directCollectionSupported||collecting.current)return;
+    collecting.current=true;
+    setCollection({state:'working'});
+    try{
+      const report=await collectDirect(wishlist,progress=>setCollection({state:'working',...progress}));
+      const repo=await getCatalogue();
+      setCached((await repo.read()).items);
+      setDirect(await repo.direct());
+      const qualified=report.reduce((sum,row)=>sum+row.qualified,0);
+      const issues=report.reduce((sum,row)=>sum+row.failed+Number(row.state==='paused'&&row.failed===0),0);
+      const pending=report.some(row=>row.pending>0||row.morePages);
+      if(qualified){setLastSync(Date.now());tick(Date.now());setConnected(true);}
+      setCollection({state:'finished',qualified,issues,pending});
+    }catch{setCollection({state:'failed'});}
+    finally{collecting.current=false;}
+  }
+  const hasDirect=connected&&live.some(row=>row.offers.length)&&direct.length>0;
+  return {cached,live,clock,state:hasDirect?'online':state,lastSync,recognize,collection,collect,directCollectionSupported,
+    refresh:()=>refreshRef.current(),setCached};
 }

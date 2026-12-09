@@ -71,7 +71,8 @@ export function mergeItem(previous,next, historical=false) {
         Math.max(...next.offers.map(row=>row.checked))>=Math.max(...previous.offers.map(row=>row.checked)))
       known.offers=next.offers;
     known.deal=next.deal;
-  }else if(!previous.offers.length)known.offers=next.offers;
+  }else if(next.offers.length && Math.max(...next.offers.map(row=>row.checked))>Math.max(...previous.offers.map(row=>row.checked)))
+    known.offers=next.offers;
   return {...known,price_history:[...days].sort(([a],[b])=>a.localeCompare(b))
     .map(([day,price_eur_cents])=>({day,price_eur_cents}))};
 }

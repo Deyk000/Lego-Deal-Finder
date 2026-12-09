@@ -16,13 +16,14 @@ export function sqliteStorage(db) {
   };
   return {
     items:()=>readRows(db),
+    direct:async()=> (await db.getAllAsync('SELECT payload FROM direct_listing')).map(row=>JSON.parse(row.payload)),
     preference:async key=>{
       const result=await db.getFirstAsync('SELECT payload FROM preference WHERE key=?',key);
       return result?JSON.parse(result.payload):null;
     },
     archive:async()=> (await db.getAllAsync('SELECT kind,key,payload FROM archive ORDER BY kind,key'))
       .map(row=>({...row,payload:JSON.parse(row.payload)})),
-    write:({rows=[],archive=[],prefs={},historical=false})=>db.withExclusiveTransactionAsync(async tx=>{
+    write:({rows=[],archive=[],prefs={},historical=false,direct=null})=>db.withExclusiveTransactionAsync(async tx=>{
       for(const row of rows){
         const args=[row.set_number,row.variant];
         const saved=await tx.getFirstAsync('SELECT payload FROM catalogue WHERE set_number=? AND variant=?',...args);
@@ -37,6 +38,11 @@ export function sqliteStorage(db) {
             ...args,day.day,day.price_eur_cents);
         }
       }
+      if(direct) await tx.runAsync(`INSERT INTO direct_listing VALUES(?,?,?,?,?,?)
+        ON CONFLICT(url) DO UPDATE SET source=excluded.source,set_number=excluded.set_number,checked=excluded.checked,
+        sellable=excluded.sellable,payload=excluded.payload WHERE excluded.checked>direct_listing.checked
+        OR (excluded.checked=direct_listing.checked AND excluded.sellable<direct_listing.sellable)`,
+        direct.url,direct.source,direct.number,direct.checked,Number(Boolean(direct.offer)),JSON.stringify(direct));
       for(const row of archive){
         await tx.runAsync('INSERT OR IGNORE INTO archive VALUES(?,?,?)',row.kind,row.key,JSON.stringify(row.payload));
       }
@@ -80,6 +86,7 @@ export function catalogueRepository(storage) {
     read:()=>serial(async()=>({items:await storage.items(),lastSync:await storage.preference('catalogue.lastSync')})),
     snapshot:()=>serial(async()=>({items:await storage.items(),archive:await storage.archive(),
       wishlist:await storage.preference('wishlist'),settings:await storage.preference('appearance')})),
+    direct:()=>serial(()=>storage.direct?.()??[]),
     get:key=>serial(()=>storage.preference(key)),
     set:(key,value)=>serial(()=>storage.write({prefs:{[key]:value}})),
     cache:(items,now=null)=>serial(async()=>{
@@ -95,6 +102,8 @@ export function catalogueRepository(storage) {
       write:(source,state,record)=>serial(()=>storage.write({
         rows:record?.item?[cleanItem({...record.item,offers:record.offer?[record.offer]:[]})]:[],
         archive:record?.archive??[],prefs:{['retailer.collection.'+source]:state},historical:true,
+        direct:record?.key?{source,url:record.key,number:record.number,checked:record.checked,
+          offer:record.offer??null,reference:record.reference??null,gtin:record.item?.gtin??null}:null,
       })),
     },
     import:(bundle)=>serial(async()=>{

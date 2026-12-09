@@ -47,10 +47,11 @@ export function europeanProof(official, brickset, number, now) {
   const catalogue = withoutComments(brickset.body);
   const exactSet = new RegExp(`^/sets/${number}-1/[a-z\\d-]+$`,'i');
   const catalogueUrl = exactUrl(one(tags(catalogue,'link').filter(a=>a.rel==='canonical'))?.href,bricksetOrigin,exactSet);
-  if (!catalogueUrl || brickset.url !== catalogueUrl) throw Error('Unexpected Brickset standard variant');
-  function field(key) {
+  if (!catalogueUrl || ![catalogueUrl,`${bricksetOrigin}/sets/${number}-1`].includes(brickset.url))
+    throw Error('Unexpected Brickset standard variant');
+  function field(key,required=true) {
     const value = one(captures(catalogue,new RegExp(`<dt>\\s*${key}\\s*</dt>\\s*<dd>([\\s\\S]*?)</dd>`,'g')));
-    if (!value) throw Error('Missing Brickset '+key);
+    if (!value){if(required)throw Error('Missing Brickset '+key);return null;}
     return plain(value.replace(/<[^>]+>/g,' '));
   }
   const eu = one(captures(field('LEGO item numbers'),/\bEU:\s*(\d+)\b/g));
@@ -63,11 +64,18 @@ export function europeanProof(official, brickset, number, now) {
   const image = exactUrl(product.image,origin,officialImage);
   const theme = parent.brandCategory;
   const themePath = new RegExp(`^/en-${region}/themes/[a-z\\d-]+$`);
+  const listedPieces=field('Pieces',false);
+  const listedAge=field('Age range',false);
+  const list=variant.listPrice;
+  const reference=list && (list.currencyCode??'EUR')==='EUR' && variant.price?.currencyCode==='EUR' &&
+    Number.isSafeInteger(list.centAmount) && list.centAmount>0 ? {amount:list.centAmount,region} : null;
   return {
-    set_number:number,variant:'standard',state,gtin:ean,sku,region:region.toUpperCase(),
+    reference,set_number:number,variant:'standard',state,gtin:ean,sku,region:region.toUpperCase(),
     checked:Math.max(...times),valid_until:Math.min(...times)+86400,url,
     item:{set_number:number,variant:'standard',name:product.name,
       theme:themePath.test(theme?.url) && theme.name ? theme.name : field('Theme'),
+      subtheme:field('Subtheme',false),pieces:/^\d{1,5}$/.test(listedPieces)?Number(listedPieces):null,
+      age:/^\d{1,2}(?:\+|\s*-\s*\d{1,2})$/.test(listedAge)?listedAge:null,
       image_url:image && officialImage.exec(new URL(image).pathname)[1]===number ? image : null,
       gtin:ean,upc:one(captures(barcodes,/\bUPC:\s*(\d{12})\b/g)),release_date:release,status:state,
       lifecycle:{status:state,source:url,region:region.toUpperCase()},offers:[],price_history:[]},

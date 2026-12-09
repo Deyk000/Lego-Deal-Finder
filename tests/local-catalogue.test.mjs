@@ -44,7 +44,7 @@ test('migration and cache persist across database reopen, and absent or invalid 
   try{
     let db=adapter(path);
     let repo=await sqliteRepository(db);
-    assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version,2);
+    assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version,3);
     await repo.cache([item],1700000000000);
     await repo.cache([{...item,price_history:[{day:'2023-11-14',price_eur_cents:5200},
       {day:'2023-11-15',price_eur_cents:4800}]}],1700000001000);
@@ -127,4 +127,26 @@ test('retailer collection commits cursor and evidence together and keeps both ou
   const snapshot=await encodeBundle(await repo.snapshot(),hash);
   assert(!snapshot.includes('lego-store-sofia'));
   db.close();
+});
+
+test('direct positive state survives SQLite reopen and newer stock removal wins over stale captures and imports',async()=>{
+  const dir=mkdtempSync(join(tmpdir(),'brickwatch-direct-'));
+  const path=join(dir,'db');
+  try{
+    let db=adapter(path);
+    let repo=await sqliteRepository(db);
+    const offer=item.offers[0];
+    const record={key:offer.url,number:item.set_number,checked:offer.checked,item,offer,archive:[]};
+    await repo.retailerStore.write('comsed',{},record);
+    db.close();
+    db=adapter(path);
+    repo=await sqliteRepository(db);
+    assert.deepEqual((await repo.direct())[0].offer,offer);
+    await repo.retailerStore.write('comsed',{}, {key:offer.url,number:item.set_number,checked:offer.checked+5,archive:[]});
+    await repo.retailerStore.write('comsed',{},record);
+    await repo.import({items:[item],archive:[]});
+    assert.equal((await repo.direct())[0].offer,null);
+    assert.deepEqual((await repo.read()).items[0].price_history,item.price_history);
+    db.close();
+  }finally{rmSync(dir,{recursive:true,force:true});}
 });

@@ -135,3 +135,5 @@ Compared the master specification in FEATURE-AUDIT.md. Both mobile-web acceptanc
 Standalone Phase 1: local storage, offline catalogue, existing wishlist migration and portable import/export implemented. Automated SQLite and Web flow verified. Installed Xiaomi verification remains open. See the Phase 2 entry below.
 
 Standalone Phase 2 — In Progress. Sofia collection adapter, exact identity and stock gates, resumable collection and importable export verified with fixtures. Blocked for live data pending BravoStore Web Bot Auth or a merchant-approved feed. Existing Python retailers remain active.
+
+Standalone retailer continuation — In Progress. COMSED live workflow verified in Node. Matching Ozone and Bricks.bg ports and Android manual entry are implemented and fixture-tested. Full hardware and live coverage remain open.

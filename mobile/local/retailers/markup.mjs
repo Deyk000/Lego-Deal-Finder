@@ -14,7 +14,7 @@ export const escapePattern = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&
 export const captures = (text, expression) => [...text.matchAll(expression)].map(match => match[1]);
 
 export function attributes(tag) {
-  return Object.fromEntries([...tag.matchAll(/\s+([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g)]
+  return Object.fromEntries([...tag.matchAll(/([^\s=/<>"']+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g)]
     .map(([,name,double,single,bare]) => [name.toLowerCase(),entities(double ?? single ?? bare ?? '')]));
 }
 
@@ -41,15 +41,17 @@ export function exactUrl(value, origin, pattern) {
 }
 
 export const one = values => values.length === 1 ? values[0] : null;
+export const unique = values => one([...new Set(values)]);
+export const enabled = tag => tag && !Object.hasOwn(tag,'disabled') && tag['aria-disabled'] !== 'true';
 export const schema = name => 'https://schema.org/' + name;
 
 export function priceCents(value, displayed = value) {
   const stable = String(value);
-  if (!/^\d+(?:\.\d{1,2})?$/.test(stable) || Number(stable) !== Number(String(displayed).replace(/\s/g,'').replace(',','.'))) {
+  if (!/^\d+(?:\.\d{1,2}0*)?$/.test(stable) || Number(stable) !== Number(String(displayed).replace(/\s/g,'').replace(',','.'))) {
     throw Error('Conflicting or invalid EUR price');
   }
   const [whole, fraction=''] = stable.split('.');
-  const cents = Number(whole) * 100 + Number(fraction.padEnd(2,'0'));
+  const cents = Number(whole) * 100 + Number(fraction.slice(0,2).padEnd(2,'0'));
   if (!Number.isSafeInteger(cents) || cents < 1) throw Error('Invalid EUR price');
   return cents;
 }

@@ -16,13 +16,13 @@ export class SourcePause extends Error {
 // authorization, permitted destinations, request limits, and Retry-After.
 export function retailerCollection(adapter, store, reader, clock) {
   let running = null;
-  async function step({wishlist=[], maxJobs=8}={}) {
+  async function step({wishlist=[], maxJobs=8,onProgress=()=>{}}={}) {
     if (!reader?.authorized) return {state:'authorization_required',pages:0,checked:0};
     const now = clock();
     const saved = await store.read(adapter.key);
     const state = saved ?? {cursor:adapter.collection,discoverAt:0,discoveryFailures:0,jobs:{},pausedUntil:0};
     const limit = Math.max(0,Math.min(16,Number.isInteger(maxJobs)?maxJobs:8));
-    const result = {state:'complete',pages:0,checked:0,failed:0,qualified:0};
+    const result = {state:'complete',pages:0,checked:0,failed:0,qualified:0,discovered:0,unresolved:0,duplicates:0,classified:{}};
     if (state.pausedUntil > now) return {...result,state:'paused'};
     const requested = new Set(wishlist);
     const isSaved = job => requested.has(job.number);
@@ -40,7 +40,7 @@ export function retailerCollection(adapter, store, reader, clock) {
     async function check(url, job) {
       let record;
       try {
-        record = await reader.product(url);
+        record = await reader.product(url,job.number);
         record = await adapter.verify(record,url,clock());
       } catch (error) {
         pause(error);
@@ -56,6 +56,9 @@ export function retailerCollection(adapter, store, reader, clock) {
       job.retryAt = 0;
       await store.write(adapter.key,state,record);
       result.checked++;
+      const status=record.state??(record.offer?'in_stock':'excluded');
+      result.classified[status]=(result.classified[status]??0)+1;
+      onProgress({...result});
       if (record.offer) result.qualified++;
     }
 
@@ -73,7 +76,7 @@ export function retailerCollection(adapter, store, reader, clock) {
       let page;
       try {
         const response = await reader.page(target);
-        page = adapter.discover(response.body,target,response.url);
+        page = adapter.discover(response.body,target,response.url,state);
       } catch (error) {
         pause(error);
         state.discoveryFailures++;
@@ -82,13 +85,30 @@ export function retailerCollection(adapter, store, reader, clock) {
         await store.write(adapter.key,state);
         return result;
       }
-      for (const url of page.candidates) state.jobs[url] ??= {failures:0,retryAt:0};
+      result.unresolved+=page.unresolved??0;
+      for (const candidate of page.candidates) {
+        const [url,number]=Array.isArray(candidate)?candidate:[candidate,null];
+        if(!state.jobs[url]){state.jobs[url]={number,failures:0,retryAt:0};result.discovered++;}
+        else result.duplicates++;
+      }
+      if(page.sections) state.sections=page.sections;
       state.cursor = page.next;
       state.discoverAt = page.next?0:clock()+collectionInterval;
       state.discoveryFailures = 0;
       await store.write(adapter.key,state);
       result.pages++;
+      onProgress({...result});
+      if(adapter.checkNewOnDiscovery){
+        const discovered=page.candidates.filter(([url])=>!state.jobs[url].lastSuccess&&!state.jobs[url].retryAt);
+        for(const [url] of discovered.slice(0,limit-used-1)){
+          await check(url,state.jobs[url]);
+          if(result.state==='paused')return result;
+        }
+      }
     }
+    result.pending=Object.values(state.jobs).filter(job=>job.retryAt<=clock() &&
+      (!job.lastSuccess || job.lastSuccess+(isSaved(job)?wishlistInterval:collectionInterval)<=clock())).length;
+    result.morePages=Boolean(state.cursor);
     return result;
   }
   return {

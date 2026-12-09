@@ -1,7 +1,7 @@
 # BRICKWATCH — Premium Mobile LEGO Price Tracker
 
 
-Standalone migration approved on 9 December 2026. STANDALONE.md records the Phase 1 boundary and continuation. The existing backend remains compatible and becomes optional after on-device collection is verified.
+Standalone migration approved on 9 December 2026. STANDALONE.md records the Phase 1 boundary and continuation. The existing backend remains compatible and remains optional for the Android manual direct collection path. STANDALONE.md records the strict availability boundary and open device verification.
 
 ## 1. Project Vision
 

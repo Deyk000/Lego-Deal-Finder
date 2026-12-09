@@ -25,6 +25,11 @@ export const migrations = [
     event_key TEXT PRIMARY KEY, set_number TEXT NOT NULL, created INTEGER NOT NULL,
     kind TEXT NOT NULL, payload TEXT NOT NULL, delivered INTEGER
   );`,
+  `CREATE TABLE direct_listing(
+    url TEXT PRIMARY KEY, source TEXT NOT NULL, set_number TEXT NOT NULL, checked INTEGER NOT NULL,
+    sellable INTEGER NOT NULL, payload TEXT NOT NULL
+  );
+  CREATE INDEX direct_set ON direct_listing(set_number);`,
 ];
 
 export async function migrate(db) {

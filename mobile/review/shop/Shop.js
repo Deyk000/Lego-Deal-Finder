@@ -151,6 +151,13 @@ function Shop(){
       <View style={spread}><Label size={20} weight="700">{panel==='settings'?tr('Settings','Настройки'):panel==='target'?tr('Target price','Целева цена'):tr('Notifications','Известия')}</Label><IconButton label="Close panel" icon={X} onPress={()=>setPanel('')}/></View>
       {panel==='settings'?<><Tap label="Theme" onPress={()=>theme(!night)}><Label>{tr('Appearance','Тема')}　{night?tr('Dark','Тъмна'):tr('Light','Светла')}</Label></Tap><Tap label="Language" onPress={()=>language(!bg)}><Label>{tr('Language','Език')}　{bg?'Български':'English'}</Label></Tap>{!review&&<>
         <Tap label="Refresh catalogue" onPress={local.refresh}><Label>{tr('Refresh catalogue','Обнови каталога')}</Label></Tap>
+        {local.directCollectionSupported&&<>
+          <Tap label="Check Bulgarian stores" onPress={()=>local.collect(saved)}><Label>{tr('Check Bulgarian stores','Провери българските магазини')}</Label></Tap>
+          {local.collection&&<Label color={p.muted} accessibilityLiveRegion="polite">{local.collection.state==='working'
+            ? [tr('Checking','Проверка'),local.collection.name].filter(Boolean).join(' · ')
+            : local.collection.state==='failed' ? tr('Store check failed','Проверката е неуспешна')
+            : `${local.collection.qualified} ${tr('verified','потвърдени')} · ${local.collection.issues} ${tr('failed checks','неуспешни проверки')}${local.collection.pending?tr(' · Check again to continue',' · Провери отново за продължение'):''}`}</Label>}
+        </>}
         <Tap label="Import catalogue backup" onPress={()=>changeBackup(true)}><Label>{tr('Import catalogue backup','Внеси архив на каталога')}</Label></Tap>
         <Tap label="Export private backup" onPress={()=>changeBackup(false)}><Label>{tr('Export private backup','Запази личен архив')}</Label></Tap>
         {!!backupResult&&<Label color={p.muted}>{backupResult}</Label>}</>}</>:
