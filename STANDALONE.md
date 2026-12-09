@@ -109,3 +109,17 @@ git merge --ff-only refs/remotes/recovery/standalone-local-first
 ```
 
 The next implementation milestone is automatic foreground refresh. Use the existing due queues and retain the one-hour maximum positive offer freshness, source backoff and manual check.
+
+## Phase 4 — foreground retailer collection
+
+Android shows its saved catalogue immediately. After catalogue and wishlist hydration, launching or returning to the foreground checks the persisted due queues. The foreground controller coalesces repeated events, prioritizes due wishlist jobs across retailers, then rotates COMSED, Ozone.bg and Bricks.bg in batches of up to three jobs per source. It continues discovery cursors and respects per-source retry times. A run stops when eligible work is exhausted, when paused or cancelled, or at 60 queue actions, 120 requests or six minutes before starting another operation. The request currently in flight has its existing 15-second deadline. Completed observations remain committed. The automatic trigger does not poll while the app stays open or register Android background work.
+
+Automatic refresh, Wi-Fi-only catalogue collection and low-battery protection are enabled by default. Charging-only is optional. On cellular, automatic work is limited to previously discovered wishlist jobs. It reuses the saved official index and defers the large sitemap to Wi-Fi. Power Saver and an unplugged battery at or below 20% hold automatic collection. A manual check remains available with network connectivity. Pause or Stop holds automatic collection until the user checks again or re-enables it. Leaving the foreground or losing connectivity interrupts active collection and preserves pending jobs.
+
+Settings labels cumulative progress, eligible and pending listing jobs, the last confirmed offer, the next due time when resources allow, and sanitized per-retailer reason counts. Connection failures, timeouts, HTTP errors, source limits and parsing failures are distinct from withheld identity, lifecycle, stock and online delivery evidence. Retry-After remains authoritative. Old app runs without reason fields cannot be diagnosed retroactively.
+
+The 12-hour wishlist and 24-hour catalogue/discovery targets describe when work becomes due. Positive offers still expire within one hour or at an earlier lifecycle boundary. Stock, purchase links and Deals can disappear between scheduled checks. Historical prices and original timestamps remain visible, and the next manual check can pick up due work. A selected-product recheck remains a separate follow-up.
+
+Android thumbnails retain the 96 MiB persistent cache, two-download limit and visible-row priority. A failed thumbnail can fall back to the exact approved photo, with the same 1 MiB per-photo limit. Explicitly missing responses receive a 24-hour in-process cooldown. Physical image acceptance remains open.
+
+The bounded Cloud smoke run used 11 real requests and attempted one public listing per store. COMSED and Bricks.bg verified an offer each. The Ozone response was stale and remained pending with backoff. No new assessment of BravoStore or Pazaruvaj access was made. Foreground scheduling and power behavior still need Xiaomi and Fold5 testing on an installed build. Phase 5 is battery-efficient Android background collection, followed by local notifications.

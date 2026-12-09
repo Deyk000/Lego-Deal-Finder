@@ -39,3 +39,5 @@ Native fixes core: BW-003 catalogue visibility and BW-002 collection metrics. Se
 Native follow-up checkpoint: BW-005 visible thumbnail downloads and persistent cache, BW-001 guarded preference hydration, and BW-004 pending queue reporting. Read PROJECT_STATE.md first. Next action after installed-device retest is Phase 4 automatic foreground refresh.
 
 Phase 4 coordinator checkpoint. Next action: attach automatic due-only foreground refresh to native AppState after saved catalogue and wishlist hydration. See PROJECT_STATE.md.
+
+Phase 4 verified checkpoint: coordinator bundle first, then automatic foreground refresh, SQLite settings, resource gates, dashboard diagnostics and approved-image fallback. The bounded live smoke verified two of three attempted offers. Next action: test launch/background transitions, Wi-Fi/cellular/low-battery settings, continuation and cutoff on the Xiaomi and Fold5, then start Phase 5 Android background work. See PROJECT_STATE.md and STANDALONE.md.

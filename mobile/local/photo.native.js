@@ -16,6 +16,7 @@ async function download(url){
   const deadline=setTimeout(()=>controller.abort(),6000);
   try{
     const response=await fetch(url,{signal:controller.signal,redirect:'error'});
+    if([404,410].includes(response.status))return {missing:true};
     if(!response.ok||Number(response.headers.get('content-length'))>perPhoto||
        !response.headers.get('content-type')?.startsWith('image/')||!response.body)return null;
     const reader=response.body.getReader(), chunks=[];
@@ -30,19 +31,24 @@ async function download(url){
     const bytes=new Uint8Array(size);
     let offset=0;
     for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length;}
-    return bytes.length?bytes:null;
+    return bytes.length?{bytes}:null;
   }finally{controller.abort();clearTimeout(deadline);}
 }
 
-async function remember(url,file){
+async function remember(url,file,approvedOriginal){
   if(file.exists&&file.size>0)return file.uri;
   if((blockedUntil.get(url)??0)>Date.now())return null;
-  let bytes=await download(url).catch(()=>null);
-  if(!bytes){
+  let result=await download(url).catch(()=>null);
+  if(!result){
     await new Promise(resolve=>setTimeout(resolve,900));
-    bytes=await download(url).catch(()=>null);
+    result=await download(url).catch(()=>null);
   }
-  if(!bytes){blockedUntil.set(url,Date.now()+10*60*1000);return null;}
+  if(!result?.bytes&&approvedOriginal!==url){
+    const fallback=await download(approvedOriginal).catch(()=>null);
+    result=fallback;
+  }
+  const bytes=result?.bytes;
+  if(!bytes){blockedUntil.set(url,Date.now()+(result?.missing?24*60:10)*60*1000);return null;}
   blockedUntil.delete(url);
   directory.create({intermediates:true,idempotent:true});
   const files=directory.list().filter(entry=>entry instanceof File)
@@ -74,7 +80,7 @@ export function useLocalPhoto(source,offline,enabled=true){
       if(file.exists&&file.size>0){setCached({url,uri:file.uri});return;}
       if(legacy.exists&&legacy.size>0){setCached({url,uri:legacy.uri});if(offline)return;}
       if(offline)return;
-      request=queue(thumbnail,()=>remember(thumbnail,file));
+      request=queue(thumbnail,()=>remember(thumbnail,file,url));
       const uri=await request.promise;
       if(mounted&&uri)setCached({url,uri});
     })().catch(()=>{});

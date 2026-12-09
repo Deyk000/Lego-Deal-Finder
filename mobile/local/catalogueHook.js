@@ -5,6 +5,7 @@ import {getCatalogue} from './store';
 import {cleanItem,keyFor,localMatches} from './model.mjs';
 import {collectDirect,directCollectionSupported} from './retailers/mobile';
 import {collectionActivity} from './retailers/collectionActivity.mjs';
+import {useForegroundCollection} from './useForegroundCollection';
 import {combineLive} from './retailers/liveOffers.mjs';
 
 const progressKey='retailer.collection.status';
@@ -13,9 +14,10 @@ const directChecked=rows=>rows.reduce((latest,row)=>Math.max(latest,row.checked*
 
 export const apiBase = () => process.env.EXPO_PUBLIC_BRICKWATCH_API_URL || (Platform.OS==='web'?'':null);
 
-export function useLocalCatalogue(review){
+export function useLocalCatalogue(review,wishlist=[],wishlistReady=false){
   const [cached,setCached]=useState([]),[remote,setLive]=useState([]),[clock,tick]=useState(Date.now);
   const [state,setState]=useState('loading'),[lastSync,setLastSync]=useState(null);
+  const [cacheReady,setCacheReady]=useState(false),[lastVerified,setLastVerified]=useState(null);
   const [direct,setDirect]=useState([]),[connected,setConnected]=useState(Platform.OS==='web');
   const collection=useSyncExternalStore(activity.subscribe,activity.current,activity.current);
   const refreshRef=useRef(()=>{});
@@ -24,10 +26,10 @@ export function useLocalCatalogue(review){
     if(review)return;
     const controller=new AbortController();
     const base=apiBase();
-    let running=false,timer,request;
+    let running=false,timer,request,visible=Platform.OS==='web'||AppState.currentState!=='background';
     const alive=()=>!controller.signal.aborted;
     async function refresh(){
-      if(!alive()||running)return;
+      if(!alive()||running||!visible)return;
       if(base===null){setState('offline');return;}
       running=true;clearTimeout(timer);
       request=new AbortController();
@@ -60,7 +62,7 @@ export function useLocalCatalogue(review){
       finally{
         running=false;
         clearTimeout(networkDeadline);
-        if(alive())timer=setTimeout(refresh,30000);
+        if(alive()&&visible)timer=setTimeout(refresh,30000);
       }
     }
     refreshRef.current=refresh;
@@ -70,9 +72,10 @@ export function useLocalCatalogue(review){
         if(directCollectionSupported)activity.restore(await store.get(progressKey));
         const saved=await store.read();
         const directOffers=await store.direct();
-        if(alive()){setDirect(directOffers);setCached(saved.items);setLastSync(Math.max(saved.lastSync??0,directChecked(directOffers))||null);if(saved.items.length)setState('offline');}
+        const verified=await store.get('collection.lastVerified');
+        if(alive()){setLastVerified(verified??(Math.floor(directChecked(directOffers.filter(row=>row.offer))/1000)||null));setDirect(directOffers);setCached(saved.items);setLastSync(Math.max(saved.lastSync??0,directChecked(directOffers))||null);if(saved.items.length)setState('offline');}
       }catch{if(alive())setState('offline');}
-      if(alive())void refresh();
+      if(alive()){setCacheReady(true);void refresh();}
     })();
     const offline=()=>{
       setConnected(false);
@@ -80,7 +83,9 @@ export function useLocalCatalogue(review){
       if(alive()){setLive([]);setState('offline');}
     };
     const event=AppState.addEventListener('change',next=>{
-      if(next==='active'){request?.abort();setLive([]);void refresh();}
+      visible=next==='active';
+      if(visible)void refresh();
+      else{request?.abort();clearTimeout(timer);}
     });
     const updateNetwork=next=>{
       if(next.isConnected===false||next.isInternetReachable===false)offline();
@@ -127,17 +132,20 @@ export function useLocalCatalogue(review){
     void getCatalogue().then(async repo=>{
       const saved=await repo.read();
       const latest=await repo.direct();
+      const verified=await repo.get('collection.lastVerified');
       if(!mounted)return;
       setCached(saved.items);
       setDirect(latest);
+      if(verified)setLastVerified(verified);
       setLastSync(previous=>Math.max(previous??0,directChecked(latest))||null);
       tick(Date.now());
     }).catch(()=>{});
     return ()=>{mounted=false;};
   },[collection,review]);
-  const collect=wishlist=>{if(directCollectionSupported)void activity.start(wishlist);};
+  const foreground=useForegroundCollection({review,wishlist,wishlistReady,cacheReady,activity,collection});
   const hasDirect=connected&&live.some(row=>row.offers.length)&&direct.length>0;
-  const stopCollection=reason=>activity.stop(reason);
-  return {cached,live,clock,connected,stopCollection,state:hasDirect?'online':state,lastSync,recognize,collection,collect,directCollectionSupported,
+
+  return {cached,live,clock,connected,lastVerified,stopCollection:foreground.stop,state:hasDirect?'online':state,lastSync,recognize,collection,collect:foreground.manual,directCollectionSupported,
+    collectionSettings:foreground.settings,setCollectionSettings:foreground.update,collectionPlan:foreground.plan,
     refresh:()=>refreshRef.current(),setCached};
 }

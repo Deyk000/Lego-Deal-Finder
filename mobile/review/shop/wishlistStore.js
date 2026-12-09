@@ -88,5 +88,5 @@ export function useWishlist(review){
     setData(current=>({revision:Math.max(current.revision,value.revision)+1,
       entries:{...value.entries,...current.entries}}));
   }
-  return [data.entries,update,restore];
+  return [data.entries,update,restore,review||ready];
 }

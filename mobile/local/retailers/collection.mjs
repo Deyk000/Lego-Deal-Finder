@@ -13,13 +13,13 @@ export function retailerCollection(adapter, store, reader, clock){
   let running=null;
   const load=async()=>await store.read(adapter.key)??{cursor:adapter.collection,discoverAt:0,discoveryFailures:0,jobs:{},pausedUntil:0};
   const planFor=(state,wishlist,mode)=>{
-    const plan=dueWork(state,wishlist,clock());
+    const plan=dueWork(state,wishlist,clock(),{},mode);
     const ready=mode==='wishlist'?plan.ready.filter(entry=>entry.saved):plan.ready;
     return {...plan,ready,discover:mode!=='wishlist'&&plan.discover};
   };
   async function step({wishlist=[],maxJobs=8,onProgress=()=>{},mode='all',guard=()=>{}}={}){
     const result={state:'complete',pages:0,checked:0,processed:0,failed:0,qualified:0,withheld:0,
-      pending:0,eligible:0,morePages:false,discovered:0,unresolved:0,duplicates:0,classified:{},diagnostics:{}};
+      pending:0,eligible:0,morePages:false,discovered:0,unresolved:0,duplicates:0,discoveryAttempts:0,classified:{},diagnostics:{}};
     if(!reader?.authorized)return {...result,state:'authorization_required'};
     const state=await load();
     const plan=planFor(state,wishlist,mode);
@@ -76,13 +76,14 @@ export function retailerCollection(adapter, store, reader, clock){
       }
       if(plan.discover&&used<limit){
         guard();
+        result.discoveryAttempts++;
         const target=state.cursor??adapter.collection;
         let page;
         try{
           const response=await reader.page(target);
           page=adapter.discover(response.body,target,response.url,state);
         }catch(error){
-          if(error instanceof CollectionStopped)throw error;
+          if(error instanceof CollectionStopped){result.discoveryAttempts--;throw error;}
           pause(error);
           state.discoveryFailures++;
           state.discoverAt=Math.max(state.pausedUntil??0,clock()+retryDelay(state.discoveryFailures));

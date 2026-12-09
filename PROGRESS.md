@@ -35,3 +35,5 @@ Standalone retailer continuation from 075c95a. Android Settings now starts the C
 Phase 3 adaptive layout: 11 viewport widths, short landscape, both languages and themes, larger browser text, two-pane Browse, scanner manual recognition and session restoration verified. All 25 Python and 23 JavaScript tests and continuity passed. Web and Android JavaScript exports succeeded. No Android APK or hardware acceptance test.
 
 Native fixes: BW-003 and BW-002 committed and restored from the core bundle before the image and preference follow-up. The later 25 Python and 27 JavaScript tests, continuity check, native/web Metro exports and real-snapshot Chromium connectivity transition passed.
+
+Phase 4 coordinator checkpoint verified before automatic triggers. Final 25 Python and 35 JavaScript tests and continuity passed. Bounded live sample: 11 requests and two verified offers. Default automatic Wi-Fi and low-battery protection, foreground continuation and original lifetime checks remain documented.

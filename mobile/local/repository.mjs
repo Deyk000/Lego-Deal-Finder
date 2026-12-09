@@ -99,12 +99,17 @@ export function catalogueRepository(storage) {
     }),
     retailerStore:{
       read:source=>serial(()=>storage.preference('retailer.collection.'+source)),
-      write:(source,state,record)=>serial(()=>storage.write({
-        rows:record?.item?[cleanItem({...record.item,offers:record.offer?[record.offer]:[]})]:[],
-        archive:record?.archive??[],prefs:{['retailer.collection.'+source]:state},historical:true,
-        direct:record?.key?{source,url:record.key,number:record.number,checked:record.checked,
-          offer:record.offer??null,reference:record.reference??null,gtin:record.item?.gtin??null}:null,
-      })),
+      write:(source,state,record)=>serial(async()=>{
+        const prefs={['retailer.collection.'+source]:state};
+        if(record?.offer){
+          const last=await storage.preference('collection.lastVerified');
+          prefs['collection.lastVerified']=Math.max(last??0,record.checked);
+        }
+        await storage.write({rows:record?.item?[cleanItem({...record.item,offers:record.offer?[record.offer]:[]})]:[],
+          archive:record?.archive??[],prefs,historical:true,
+          direct:record?.key?{source,url:record.key,number:record.number,checked:record.checked,
+            offer:record.offer??null,reference:record.reference??null,gtin:record.item?.gtin??null}:null});
+      }),
     },
     import:(bundle)=>serial(async()=>{
       const rows=bundle.items.map(cleanItem);

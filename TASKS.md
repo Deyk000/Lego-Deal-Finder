@@ -145,3 +145,5 @@ Native fixes core — Verified by regression tests for mixed historical/live cat
 Native fixes follow-up — Verified by JS/Chromium for thumbnail queue, mixed catalogue visibility, preference retention and bounded reporting. Actual Android image and upgrade acceptance remain open.
 
 Phase 4 coordinator — Verified with isolated queues and controlled time. Automatic launch/resume and resource settings are in progress.
+
+Phase 4 automatic foreground refresh — Verified with controlled fixtures and JS exports. Live coordinator smoke: COMSED and Bricks.bg positive, Ozone stale and backlogged. Installed device verification remains open. Next: Phase 5 Android background collection.

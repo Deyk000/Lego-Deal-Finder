@@ -76,3 +76,67 @@ test('12/24 hour due selection never treats backoff or freshness as renewable ev
   assert.equal(plan.pending,2);
   assert.equal(plan.discover,false);
 });
+
+test('foreground launch and resume waits for hydration, due work and resource permission',async()=>{
+  const {collectionSettings,foregroundRefresh}=await import('../mobile/local/retailers/foreground.mjs');
+  const calls=[];
+  let eligible=0;
+  const gate=foregroundRefresh({
+    async inspect(wishlist,options){calls.push(['inspect',wishlist,options.includeCatalogue]);return {eligible,discovery:false};},
+    start(wishlist,options){calls.push(['start',wishlist,options.includeCatalogue]);},
+    stop(reason){calls.push(['stop',reason]);},
+  });
+  const launch={active:true,ready:false,settings:collectionSettings(),wishlist:['10281'],
+    resources:{online:true,wifi:false,level:0.65,powerReady:true}};
+  await gate.update(launch);
+  assert.deepEqual(calls,[]);
+  const ready={...launch,ready:true};
+  await gate.update(ready);
+  assert.deepEqual(calls,[['inspect',['10281'],false]]);
+  eligible=2;
+  // Duplicate active events and fold/rotation renders leave the same visit alone.
+  await gate.update({...ready});
+  assert.equal(calls.length,1);
+  await gate.update({...ready,active:false});
+  await gate.update(ready);
+  assert.deepEqual(calls.slice(-3),[['stop','background'],['inspect',['10281'],false],['start',['10281'],false]]);
+  await gate.update({...ready,resources:{...ready.resources,wifi:true}});
+  assert.deepEqual(calls.slice(-2),[['inspect',['10281'],true],['start',['10281'],true]]);
+  await gate.update({...ready,resources:{...ready.resources,online:false}});
+  assert.deepEqual(calls.at(-1),['stop','network']);
+});
+
+test('low battery, charging-only, offline and explicit collection hold gate automatic work',async()=>{
+  const {foregroundMode,collectionSettings}=await import('../mobile/local/retailers/foreground.mjs');
+  const context={active:true,ready:true,settings:collectionSettings(),resources:{online:true,wifi:true,level:0.19,powerReady:true}};
+  assert.equal(foregroundMode(context),null);
+  assert.equal(foregroundMode({...context,resources:{...context.resources,charging:true}}),'all');
+  assert.equal(foregroundMode({...context,settings:collectionSettings({protectBattery:false})}),'all');
+  const plugged={...context,resources:{...context.resources,level:0.9,charging:false}};
+  assert.equal(foregroundMode({...plugged,settings:collectionSettings({chargingOnly:true})}),null);
+  assert.equal(foregroundMode({...plugged,settings:collectionSettings({held:true})}),null);
+  assert.equal(foregroundMode({...plugged,settings:collectionSettings({automatic:false})}),null);
+  assert.equal(foregroundMode({...plugged,resources:{...plugged.resources,online:false}}),null);
+});
+
+test('an in-flight eligibility probe cannot start collection after the app leaves foreground',async()=>{
+  const {foregroundRefresh,collectionSettings}=await import('../mobile/local/retailers/foreground.mjs');
+  let finish;
+  const probe=new Promise(resolve=>{finish=resolve;});
+  let inspected;
+  const entered=new Promise(resolve=>{inspected=resolve;});
+  const gate=foregroundRefresh({inspect(){inspected();return probe;},start(){assert.fail('background collection');},stop(){}});
+  const active={active:true,ready:true,wishlist:[],settings:collectionSettings(),resources:{online:true,wifi:true,powerReady:true}};
+  const pending=gate.update(active);
+  await entered;
+  await gate.update({...active,active:false});
+  finish({eligible:5});
+  await pending;
+});
+
+test('next eligible time observes both backoff and wishlist-only scope',()=>{
+  const jobs={regular:{number:'10000',retryAt:now,failures:1},saved:{number:'10281',retryAt:now+300,failures:1}};
+  const state={jobs,discoverAt:now+30,pausedUntil:now+60};
+  assert.equal(dueWork(state,['10281'],now).nextAt,now+60);
+  assert.equal(dueWork(state,['10281'],now,{},'wishlist').nextAt,now+300);
+});

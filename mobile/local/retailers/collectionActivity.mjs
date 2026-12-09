@@ -14,7 +14,7 @@ const valid=row=>countKeys.every(key=>Number.isSafeInteger(row?.[key])&&row[key]
 // A window remount subscribes to the same in-process check. After a process
 // restart the saved report describes interruption and the queues resume manually.
 export function collectionActivity(collect,persist=async()=>{}){
-  let snapshot=null, running=null, controller=null;
+  let snapshot=null, running=null, controller=null, automatic=false;
   const listeners=new Set();
   function emit(next){
     snapshot=next;
@@ -35,10 +35,12 @@ export function collectionActivity(collect,persist=async()=>{}){
       }
     },
     subscribe(listener){listeners.add(listener);return ()=>listeners.delete(listener);},
-    stop(reason){controller?.abort(reason);},
+    settled:()=>running,
+    stop(reason,onlyAutomatic=false){if(!onlyAutomatic||automatic)controller?.abort(reason);return running;},
     start(wishlist,options={}){
       if(running)return running;
       controller=new AbortController();
+      automatic=options.automatic===true;
       const sources=new Map();
       function summary(rows){
         const totals=aggregate(rows);
@@ -48,6 +50,7 @@ export function collectionActivity(collect,persist=async()=>{}){
         return details.length?{...totals,sources:details}:totals;
       }
       const progress=row=>{
+        for(const peer of row.peers??[])if(valid(peer))sources.set(peer.name,peer);
         if(valid(row))sources.set(row.name,row);
         update({...summary([...sources.values()]),name:row.name,state:'working',batchDone:row.batchDone===true});
       };

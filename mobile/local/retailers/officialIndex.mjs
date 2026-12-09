@@ -1,4 +1,4 @@
-import {EvidenceWithheld} from './collectionErrors.mjs';
+import {CollectionStopped,EvidenceWithheld} from './collectionErrors.mjs';
 import {captures,entities} from './markup.mjs';
 import {europeanProof} from './european.mjs';
 import {collectionInterval} from './collection.mjs';
@@ -17,11 +17,15 @@ export function officialIndex(xml) {
   return urls;
 }
 
-export function legoCatalogue(http, preferences, clock, sha256) {
+export function legoCatalogue(http, preferences, clock, sha256,allowBulk=()=>true) {
   let registry;
   async function index(){
     registry??=await preferences.get('discovery.lego.de');
     if(!registry || registry.checked+collectionInterval<=clock()){
+      if(!allowBulk()){
+        if(registry)return registry.urls;
+        throw new CollectionStopped('wifi_required');
+      }
       const capture=await http.get(sitemap,24*1024*1024,registry?.validators);
       if(capture.url!==sitemap || capture.checked+collectionInterval<=clock())throw Error('Regional discovery sitemap is stale');
       registry={checked:capture.checked,validators:capture.validators,

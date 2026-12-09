@@ -1,8 +1,8 @@
 import {CollectionStopped} from './collectionErrors.mjs';
 
-const countFields=['processed','qualified','failed','withheld','pages','discovered','unresolved','duplicates'];
+const countFields=['processed','qualified','failed','withheld','pages','discovered','unresolved','duplicates','discoveryAttempts'];
 const empty=name=>({name,state:'complete',processed:0,qualified:0,failed:0,withheld:0,pages:0,
-  discovered:0,unresolved:0,duplicates:0,pending:0,eligible:0,morePages:false,diagnostics:{}});
+  discovered:0,unresolved:0,duplicates:0,discoveryAttempts:0,pending:0,eligible:0,morePages:false,diagnostics:{}});
 
 function combine(previous,row){
   const diagnostics={...previous.diagnostics};
@@ -38,19 +38,19 @@ export function collectionCoordinator(sources,preferences){
         const available=mode==='wishlist'?wishlistPlans:await plans(mode);
         const order=sources.map((_,i)=>(i+next)%sources.length)
           .filter(i=>!stalled.has(i)&&(available[i].ready.length||available[i].discover));
+        updateAvailability(available);
         if(!order.length)break;
         for(const index of order){
           guard();
           const {name,collector}=sources[index];
           const prior=results[index];
-          onProgress(prior);
+          onProgress({...prior,peers:results});
           const batch=await collector.run({wishlist,mode,maxJobs:Math.min(maxJobs,remaining),guard,
-            onProgress:row=>onProgress(combine(prior,row))});
+            onProgress:row=>onProgress({...combine(prior,row),peers:results})});
           results[index]=combine(prior,batch);
-          onProgress({...results[index],batchDone:true});
-          const actions=batch.processed+batch.pages;
-          // Discovery failures consume a slot even if no catalogue page was committed.
-          remaining-=Math.max(1,actions+Math.max(0,batch.failed-batch.processed));
+          onProgress({...results[index],peers:results,batchDone:true});
+          const actions=batch.processed+batch.discoveryAttempts;
+          remaining-=Math.max(1,actions);
           next=(index+1)%sources.length;
           await preferences.set('collection.nextSource',next);
           if(batch.state==='stopped')throw new CollectionStopped(batch.reason);

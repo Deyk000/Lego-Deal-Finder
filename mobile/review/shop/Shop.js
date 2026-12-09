@@ -20,6 +20,13 @@ import {dark,IconButton,Label,light,row,ShopContext,spread,Tap} from './ui';
 
 const review=process.env.EXPO_PUBLIC_DESIGN_REVIEW==='1';
 const tabs=[['Home','Начало',House,Home],['Browse','Каталог',Grid2X2,Browse],['Scan','Сканирай',ScanLine,null],['Deals','Оферти',Tag,Deals],['Wishlist','Любими',Heart,Wishlist]];
+function collectionDate(time,bg){
+  const date=new Date(time*1000);
+  return Number.isFinite(date.getTime())?new Intl.DateTimeFormat(bg?'bg-BG':'en-GB',{
+    dateStyle:'short',timeStyle:'short',timeZone:'Europe/Sofia',
+  }).format(date):'—';
+}
+
 function diagnosticLabel(reason,tr){
   const labels={connection:['Connection','Връзка'],timeout:['Timeout','Изтекло време'],http:['HTTP error','HTTP грешка'],
     rate_limit:['Rate limit','Лимит на заявките'],cooldown:['Cooldown','Изчакване'],access:['Access restricted','Ограничен достъп'],
@@ -41,7 +48,7 @@ function Shop(){
   const setValue=value=>update({value});
   const closeScan=()=>update({scan:false,scanner:emptyScanner});
   const [reviewSaved,setSaved]=useState(initialSaved),[reviewTargets,setTargets]=useState(initialTargets),[reviewAlerts,setAlerts]=useState(review?{'10311':true,'75375':true}:{});
-  const [wishlist,updateWishlist,restoreWishlist]=useWishlist(review);
+  const [wishlist,updateWishlist,restoreWishlist,wishlistReady]=useWishlist(review);
   const saved=review?reviewSaved:Object.keys(wishlist);
   const targets=review?reviewTargets:Object.fromEntries(Object.entries(wishlist).map(([id,item])=>[id,item.target]));
   const alerts=review?reviewAlerts:Object.fromEntries(Object.entries(wishlist).map(([id,item])=>[id,item.alert]));
@@ -70,7 +77,7 @@ function Shop(){
     AsyncStorage.getItem('brickwatch.push.v1').then(value=>{if(value)setPushPrefs(JSON.parse(value));}).catch(()=>{});
     return listenForPush(setJump);
   },[]);
-  const local=useLocalCatalogue(review);
+  const local=useLocalCatalogue(review,saved,wishlistReady);
   const issue=local.state==='offline';
   const reviewActive=review?catalogue.filter(m=>m.usStatus!=='Retired Product'&&m.price!==null):[];
   const {active,products,browsable}=review?{active:reviewActive,products:catalogue,browsable:reviewActive}:
@@ -204,7 +211,7 @@ function Shop(){
       {panel==='settings'?<><Tap label="Theme" onPress={changeTheme}><Label>{tr('Appearance','Тема')}　{night?tr('Dark','Тъмна'):tr('Light','Светла')}</Label></Tap><Tap label="Language" onPress={changeLanguage}><Label>{tr('Language','Език')}　{bg?'Български':'English'}</Label></Tap>{!review&&<>
         <Tap label="Refresh catalogue" onPress={local.refresh}><Label>{tr('Refresh catalogue','Обнови каталога')}</Label></Tap>
         {local.directCollectionSupported&&<>
-          <Tap label="Check Bulgarian stores" onPress={()=>local.collect(saved)}><Label>{tr('Check Bulgarian stores','Провери българските магазини')}</Label></Tap>
+          <Tap label="Check Bulgarian stores" onPress={local.collect}><Label>{tr('Check Bulgarian stores','Провери българските магазини')}</Label></Tap>
           {local.collection?.state==='working'&&<View style={{...row,gap:12,flexWrap:'wrap'}}>
             <Tap label="Pause collection" onPress={()=>local.stopCollection('paused')}><Label>{tr('Pause','Пауза')}</Label></Tap>
             <Tap label="Stop collection" onPress={()=>local.stopCollection('cancelled')}><Label>{tr('Stop','Спри')}</Label></Tap>
@@ -212,7 +219,8 @@ function Shop(){
           {local.collection&&<Label color={p.muted} accessibilityLiveRegion="polite">{[
             local.collection.state==='working'?[tr('Checking','Проверка'),local.collection.name].filter(Boolean).join(' · '):
               local.collection.state==='interrupted'?tr('Last check interrupted','Последната проверка е прекъсната'):
-              local.collection.state==='paused'?(local.collection.reason==='budget'?tr('Batch limit reached','Достигнат е лимитът за проверка'):tr('Paused','На пауза')):
+              local.collection.state==='paused'?(local.collection.reason==='budget'?tr('Batch limit reached','Достигнат е лимитът за проверка'):
+                local.collection.reason==='wifi_required'?tr('Connect to Wi-Fi to continue','Свържи се с Wi-Fi за продължение'):tr('Paused','На пауза')):
               local.collection.state==='cancelled'?tr('Stopped','Спряно'):
               local.collection.state==='failed'?tr('Store check failed','Проверката е неуспешна'):null,
             ...[['qualified','verified','потвърдени'],['processed','processed','обработени'],
@@ -226,6 +234,16 @@ function Shop(){
             const diagnostics=Object.entries(source.diagnostics).map(([reason,total])=>`${diagnosticLabel(reason,tr)} ${total}`);
             return diagnostics.length>0&&<Label key={source.name} size={12} color={p.muted}>{source.name} · {diagnostics.join(' · ')}</Label>;
           })}
+          {local.lastVerified!=null&&<Label size={12} color={p.muted}>{tr('Last confirmed offer','Последна потвърдена оферта')} · {collectionDate(local.lastVerified,bg)}</Label>}
+          {local.collectionPlan?.nextAt!=null&&local.collectionSettings?.automatic&&!local.collectionSettings.held&&
+            <Label size={12} color={p.muted}>{tr('Next due when allowed','Следваща възможна проверка')} · {collectionDate(local.collectionPlan.nextAt,bg)}</Label>}
+          {local.collectionSettings&&[
+            ['automatic','Automatic refresh','Автоматично обновяване'],['wifiOnly','Catalogue on Wi-Fi','Каталог през Wi-Fi'],
+            ['protectBattery','Protect low battery','Пази батерията'],['chargingOnly','Automatic only while charging','Автоматично само при зареждане'],
+          ].map(([key,en,bul])=><Tap key={key} label={en} onPress={()=>local.setCollectionSettings({[key]:!local.collectionSettings[key],
+            ...(key==='automatic'?{held:false}:null)})} style={{...spread,gap:12}}>
+            <Label style={{flexShrink:1}}>{tr(en,bul)}</Label><Label color={p.muted}>{local.collectionSettings[key]?tr('On','Вкл.'):tr('Off','Изкл.')}</Label>
+          </Tap>)}
         </>}
         <Tap label="Import catalogue backup" onPress={()=>changeBackup(true)}><Label>{tr('Import catalogue backup','Внеси архив на каталога')}</Label></Tap>
         <Tap label="Export private backup" onPress={()=>changeBackup(false)}><Label>{tr('Export private backup','Запази личен архив')}</Label></Tap>
