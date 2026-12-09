@@ -1,11 +1,13 @@
-import {useEffect,useMemo,useRef,useState} from 'react';
+import {useEffect,useMemo,useRef,useState,useSyncExternalStore} from 'react';
 import {AppState,Platform} from 'react-native';
 import {addNetworkStateListener,getNetworkStateAsync} from 'expo-network';
 import {getCatalogue} from './store';
 import {cleanItem,keyFor,localMatches} from './model.mjs';
 import {collectDirect,directCollectionSupported} from './retailers/mobile';
+import {collectionActivity} from './retailers/collectionActivity.mjs';
 import {combineLive} from './retailers/liveOffers.mjs';
 
+const activity=collectionActivity(collectDirect);
 const directChecked=rows=>rows.reduce((latest,row)=>Math.max(latest,row.checked*1000),0);
 
 export const apiBase = () => process.env.EXPO_PUBLIC_BRICKWATCH_API_URL || (Platform.OS==='web'?'':null);
@@ -13,8 +15,9 @@ export const apiBase = () => process.env.EXPO_PUBLIC_BRICKWATCH_API_URL || (Plat
 export function useLocalCatalogue(review){
   const [cached,setCached]=useState([]),[remote,setLive]=useState([]),[clock,tick]=useState(Date.now);
   const [state,setState]=useState('loading'),[lastSync,setLastSync]=useState(null);
-  const [direct,setDirect]=useState([]),[connected,setConnected]=useState(Platform.OS==='web'),[collection,setCollection]=useState(null);
-  const refreshRef=useRef(()=>{}),collecting=useRef(false);
+  const [direct,setDirect]=useState([]),[connected,setConnected]=useState(Platform.OS==='web');
+  const collection=useSyncExternalStore(activity.subscribe,activity.current,activity.current);
+  const refreshRef=useRef(()=>{});
   const live=useMemo(()=>combineLive(cached,remote,connected?direct:[],Math.floor(clock/1000)),[cached,remote,direct,connected,clock]);
   useEffect(()=>{
     if(review)return;
@@ -115,24 +118,21 @@ export function useLocalCatalogue(review){
       return {rows:[...new Map([...hits,...knownLive].map(row=>[keyFor(row),row])).values()],live:[]};
     }
   }
-  async function collect(wishlist){
-    if(!directCollectionSupported||collecting.current)return;
-    collecting.current=true;
-    setCollection({state:'working'});
-    try{
-      const report=await collectDirect(wishlist,progress=>setCollection({state:'working',...progress}));
-      const repo=await getCatalogue();
-      setCached((await repo.read()).items);
+  useEffect(()=>{
+    if(review||collection?.state!=='finished')return;
+    let mounted=true;
+    void getCatalogue().then(async repo=>{
+      const saved=await repo.read();
       const latest=await repo.direct();
+      if(!mounted)return;
+      setCached(saved.items);
       setDirect(latest);
-      const qualified=report.reduce((sum,row)=>sum+row.qualified,0);
-      const issues=report.reduce((sum,row)=>sum+row.failed+Number(row.state==='paused'&&row.failed===0),0);
-      const pending=report.some(row=>row.pending>0||row.morePages);
-      if(qualified){setLastSync(previous=>Math.max(previous??0,directChecked(latest)));tick(Date.now());setConnected(true);}
-      setCollection({state:'finished',qualified,issues,pending});
-    }catch{setCollection({state:'failed'});}
-    finally{collecting.current=false;}
-  }
+      setLastSync(previous=>Math.max(previous??0,directChecked(latest))||null);
+      tick(Date.now());
+    }).catch(()=>{});
+    return ()=>{mounted=false;};
+  },[collection,review]);
+  const collect=wishlist=>{if(directCollectionSupported)void activity.start(wishlist);};
   const hasDirect=connected&&live.some(row=>row.offers.length)&&direct.length>0;
   return {cached,live,clock,state:hasDirect?'online':state,lastSync,recognize,collection,collect,directCollectionSupported,
     refresh:()=>refreshRef.current(),setCached};
