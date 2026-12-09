@@ -27,3 +27,7 @@ Audit against PROJECT_SPEC.md on 8 December 2026. **Verified** means exercised a
 - Ozone.bg accepted 26 observations. Sixty-two formerly verified in-stock Ozone records were expired. Frequently repeated aged responses were rejected. Bricks.bg accepted 19 observations with no expired previously verified stock in this sample.
 - The scheduler reported mixed-source rounds of 57–79 seconds, with 4–13 COMSED requests, 9–12 Ozone requests and up to 5 Bricks requests in the observed nonempty rounds. This is measured request traffic, separate from accepted observations. Three reads of 100 catalogue items took 417–430 ms.
 - The full COMSED first-pass queue is drained. Ozone had 271 first attempts queued. Bricks.bg category rotation moved beyond homepage links and exposed 46 numbered links on the first successful combined cycle. Mixed-source fairness and expiry under supported live traffic were observed. Comprehensive inventory and sustained Ozone freshness remain open.
+
+## Standalone Phase 1
+
+Native SQLite persistence, portable migration, offline catalogue and local matching are implemented. The shared SQL and mobile-width Web flows are verified with automated tests. The native installation and private Windows import still need verification on Xiaomi. Network collection and background/local notifications remain later phases. The approved five destinations and existing API remain.

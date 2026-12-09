@@ -9,7 +9,7 @@ import barcodeMap from './barcodes.json';
 import {IconButton,ImagePlate,Label,Money,Save,Tap,row,spread,useShop} from './ui';
 
 export default function Scanner({close}){
-  const {p,tr,open,byId,products,review,recognize}=useShop(),cam=useRef(null),[permission,request]=useCameraPermissions();
+  const {p,tr,open,byId,review,recognize,offline}=useShop(),cam=useRef(null),[permission,request]=useCameraPermissions();
   const [torch,setTorch]=useState(false),[manual,setManual]=useState(false),[number,enter]=useState('');
   const [matches,setMatches]=useState([]),[note,setNote]=useState(''),[photo,setPhoto]=useState(null),[failed,fail]=useState(false);
   const {height}=useWindowDimensions();
@@ -28,7 +28,7 @@ export default function Scanner({close}){
         ? [...new Set([...numbers,...barcodes.map(code=>barcodeMap[code])])].map(byId).filter(Boolean)
         : await recognize(numbers,barcodes,controller.signal);
       if(controller.signal.aborted)return [];
-      setMatches(items);setNote(items.length?'':tr('No verified match','Няма потвърдено съвпадение'));
+      setMatches(items);setNote(items.length?'':offline&&!review?tr('No saved match. Connect to check the catalogue.','Няма запазено съвпадение. Свържи се за проверка.'):tr('No verified match','Няма потвърдено съвпадение'));
       return items;
     }catch{
       if(!controller.signal.aborted)setNote(tr('Catalogue unavailable. Try again.','Каталогът е недостъпен. Опитайте отново.'));

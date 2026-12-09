@@ -7,6 +7,9 @@ import Scanner from './Scanner';
 import {catalogue,initialSaved,initialTargets} from './fixtures';
 import {liveProducts} from './liveData';
 import {useWishlist} from './wishlistStore';
+import {useLocalCatalogue} from '../../local/catalogueHook';
+import {exportBackup,importBackup} from '../../local/backup';
+import {getCatalogue} from '../../local/store';
 import {changePush,listenForPush,pushSupported,testPush} from './devicePush';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {dark,IconButton,Label,light,row,ShopContext,spread,Tap} from './ui';
@@ -16,7 +19,7 @@ const tabs=[['Home','Начало',House,Home],['Browse','Каталог',Grid2X
 function Shop(){
   const [night,theme]=useState(false),[bg,language]=useState(false),[tab,setTab]=useState('Home'),[detail,setDetail]=useState(null),[scan,setScan]=useState(false);
   const [panel,setPanel]=useState(''),[reviewSaved,setSaved]=useState(initialSaved),[reviewTargets,setTargets]=useState(initialTargets),[reviewAlerts,setAlerts]=useState(review?{'10311':true,'75375':true}:{});
-  const [wishlist,updateWishlist]=useWishlist(review);
+  const [wishlist,updateWishlist,restoreWishlist]=useWishlist(review);
   const saved=review?reviewSaved:Object.keys(wishlist);
   const targets=review?reviewTargets:Object.fromEntries(Object.entries(wishlist).map(([id,item])=>[id,item.target]));
   const alerts=review?reviewAlerts:Object.fromEntries(Object.entries(wishlist).map(([id,item])=>[id,item.alert]));
@@ -44,54 +47,51 @@ function Shop(){
     AsyncStorage.getItem('brickwatch.push.v1').then(value=>{if(value)setPushPrefs(JSON.parse(value));}).catch(()=>{});
     return listenForPush(setJump);
   },[]);
-  const [items,setItems]=useState([]),[clock,tick]=useState(Date.now),[issue,setIssue]=useState(false);
-  useEffect(()=>{
-    if(review)return;
-    const controller=new AbortController();
-    const base=process.env.EXPO_PUBLIC_BRICKWATCH_API_URL || (Platform.OS==='web'?'':null);
-    if(base===null){setIssue(true);return;}
-    let next;
-    async function refresh(){
-      try{
-        const rows=[];
-        for(let offset=0;;offset+=100){
-          const response=await fetch(base+'/catalogue?limit=100&offset='+offset,{signal:controller.signal});
-          if(!response.ok)throw Error('Catalogue unavailable');
-          const payload=await response.json();
-          rows.push(...payload.items);
-          if(payload.items.length<100)break;
-        }
-        setItems(rows);setIssue(false);
-      }catch{if(!controller.signal.aborted){setItems([]);setIssue(true);}}
-      if(!controller.signal.aborted)next=setTimeout(refresh,30_000);
-    }
-    void refresh();
-    const timer=setInterval(()=>tick(Date.now()),1_000);
-    return ()=>{controller.abort();clearTimeout(next);clearInterval(timer);};
-  },[]);
-  const products=review?catalogue:liveProducts(items,clock);
-  const active=review?products.filter(m=>m.usStatus!=='Retired Product'&&m.price!==null):products;
+  const local=useLocalCatalogue(review);
+  const issue=local.state==='offline';
+  const active=review?catalogue.filter(m=>m.usStatus!=='Retired Product'&&m.price!==null)
+    :liveProducts(local.live,local.clock);
+  const retained=review?[]:liveProducts(local.cached,local.clock,true,true);
+  const products=review?catalogue:[...new Map([...retained,...active].map(m=>[m.id,m])).values()];
+  const browsable=review?active:local.state==='online'&&active.length?active:products;
   const byId=id=>products.find(m=>m.id===id) || (wishlist[id] ? {...wishlist[id].product,price:null,history:[],offers:[]} : null);
   async function recognize(numbers,barcodes,signal){
-    const base=process.env.EXPO_PUBLIC_BRICKWATCH_API_URL || (Platform.OS==='web'?'':null);
-    if(base===null)throw Error('Catalogue API unavailable');
-    const query=new URLSearchParams();
-    for(const number of numbers)query.append('number',number);
-    for(const barcode of barcodes)query.append('barcode',barcode);
-    const response=await fetch(base+'/recognize?'+query.toString(),{signal});
-    if(!response.ok)throw Error('Catalogue recognition unavailable');
-    const {items}=await response.json();
-    return liveProducts(items,Date.now(),true);
+    const found=await local.recognize(numbers,barcodes,signal);
+    const cached=liveProducts(found.rows,Date.now(),true,true);
+    const current=liveProducts(found.live,Date.now());
+    return [...new Map([...cached,...current].map(m=>[m.id,m])).values()];
+  }
+  const [appearanceLoaded,setAppearanceLoaded]=useState(false),[backupResult,setBackupResult]=useState('');
+  useEffect(()=>{
+    if(review)return;
+    getCatalogue().then(repo=>repo.get('appearance')).then(prefs=>{
+      if(prefs){theme(prefs.night===true);language(prefs.bg===true);}
+    }).catch(()=>{}).finally(()=>setAppearanceLoaded(true));
+  },[]);
+  useEffect(()=>{
+    if(!review&&appearanceLoaded)getCatalogue().then(repo=>repo.set('appearance',{night,bg})).catch(()=>{});
+  },[night,bg,appearanceLoaded]);
+  async function changeBackup(importing){
+    setBackupResult('');
+    try{
+      if(!importing){await exportBackup();return;}
+      const result=await importBackup();
+      if(!result)return;
+      local.setCached(result.items);
+      if(result.wishlist)restoreWishlist(result.wishlist);
+      if(result.settings){theme(result.settings.night);language(result.settings.bg);}
+      setBackupResult(tr('Backup imported','Архивът е внесен'));
+    }catch{setBackupResult(tr('Could not read or save backup','Архивът не можа да се прочете или запише'));}
   }
   useEffect(()=>{
-    if(!jump)return;
+    if(!jump||local.state==='loading')return;
     const controller=new AbortController();
     recognize([jump],[],controller.signal).then(([match])=>{
       if(match){setScan(false);setTab('Browse');open(match);}
       setJump(null);
     }).catch(()=>{});
     return ()=>controller.abort();
-  },[jump]);
+  },[jump,local.state]);
   const [testStatus,setTestStatus]=useState(null);
   async function requestPushTest(){
     if(!active[0]||testStatus==='pending')return;
@@ -133,7 +133,7 @@ function Shop(){
     if(review){setTargets(old=>({...old,[target.id]:Number(normalized)}));setSaved(old=>old.includes(target.id)?old:[...old,target.id]);}
     else updateWishlist(entries=>({...entries,[target.id]:{...entries[target.id],product:snapshot(target),target:Number(normalized)}}));
     setPanel('');};
-  return <ShopContext.Provider value={{p,tr,money,go,open,saved,toggle,targets,alerts,toggleAlert,edit,active,byId,products,review,issue,recognize,interests}}>
+  return <ShopContext.Provider value={{p,tr,money,go,open,saved,toggle,targets,alerts,toggleAlert,edit,active,byId,products,review,issue,recognize,interests,browsable,lastSync:local.lastSync,refresh:local.refresh,offline:local.state!=='online'}}>
     <SafeAreaView style={{flex:1,backgroundColor:p.bg}}><StatusBar barStyle={night?'light-content':'dark-content'}/>
     {!scan&&<View style={{...spread,paddingHorizontal:14,minHeight:52}}>
       <View style={{...row,gap:7}}><View style={{backgroundColor:p.active,padding:5,borderRadius:6}}><Box size={18} strokeWidth={2} color={p.bg}/></View><Label size={21} weight="700">Brickwatch</Label></View>
@@ -149,7 +149,11 @@ function Shop(){
     {!!panel&&<View style={{position:'absolute',inset:0,left:0,right:0,bottom:0,top:0,justifyContent:'flex-end',backgroundColor:'#0007'}}>
       <View style={{padding:20,gap:8,backgroundColor:p.panel,borderTopLeftRadius:15,borderTopRightRadius:15}}>
       <View style={spread}><Label size={20} weight="700">{panel==='settings'?tr('Settings','Настройки'):panel==='target'?tr('Target price','Целева цена'):tr('Notifications','Известия')}</Label><IconButton label="Close panel" icon={X} onPress={()=>setPanel('')}/></View>
-      {panel==='settings'?<><Tap label="Theme" onPress={()=>theme(!night)}><Label>{tr('Appearance','Тема')}　{night?tr('Dark','Тъмна'):tr('Light','Светла')}</Label></Tap><Tap label="Language" onPress={()=>language(!bg)}><Label>{tr('Language','Език')}　{bg?'Български':'English'}</Label></Tap></>:
+      {panel==='settings'?<><Tap label="Theme" onPress={()=>theme(!night)}><Label>{tr('Appearance','Тема')}　{night?tr('Dark','Тъмна'):tr('Light','Светла')}</Label></Tap><Tap label="Language" onPress={()=>language(!bg)}><Label>{tr('Language','Език')}　{bg?'Български':'English'}</Label></Tap>{!review&&<>
+        <Tap label="Refresh catalogue" onPress={local.refresh}><Label>{tr('Refresh catalogue','Обнови каталога')}</Label></Tap>
+        <Tap label="Import catalogue backup" onPress={()=>changeBackup(true)}><Label>{tr('Import catalogue backup','Внеси архив на каталога')}</Label></Tap>
+        <Tap label="Export private backup" onPress={()=>changeBackup(false)}><Label>{tr('Export private backup','Запази личен архив')}</Label></Tap>
+        {!!backupResult&&<Label color={p.muted}>{backupResult}</Label>}</>}</>:
        panel==='target'?<><Label>{target.name}</Label><TextInput accessibilityLabel="Target amount" keyboardType="decimal-pad" value={value} onChangeText={setValue} style={{fontSize:20,color:p.ink,backgroundColor:p.soft,borderRadius:6,padding:12}}/>
        {error&&<Label>{tr('Enter a positive euro amount','Въведи положителна сума в евро')}</Label>}<Tap label="Save target" onPress={apply} style={{alignItems:'center',backgroundColor:p.active,borderRadius:7}}><Label weight="600" color={p.bg}>{tr('Save target','Запази целта')}</Label></Tap></>:
        (!review&&pushSupported?<><Tap label="Device alerts" onPress={()=>savePush({...pushPrefs,enabled:!pushPrefs.enabled})}><Label>{pushPrefs.enabled?tr('Disable device alerts','Изключи известията'):tr('Enable device alerts','Включи известията')}</Label></Tap>

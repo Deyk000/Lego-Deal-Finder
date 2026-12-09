@@ -131,3 +131,5 @@ Full COMSED first pass completed. Retailer refresh health is measured with backe
 Device checkpoint: photo decoders, controlled Expo push test and internal APK profile implemented. Native APK creation and hardware testing remain blocked here. Deploy examples prepared locally without provisioning.
 
 Compared the master specification in FEATURE-AUDIT.md. Both mobile-web acceptance flows and isolated push registration/throttle HTTP checks passed. Remaining native and deployment gates are explicit.
+
+Standalone Phase 1: local storage, offline catalogue, existing wishlist migration and portable import/export implemented. Automated SQLite and Web flow verified. Installed Xiaomi verification remains open. Phase 2 is pending.

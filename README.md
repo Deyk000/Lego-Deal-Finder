@@ -50,3 +50,7 @@ Use permitted original HTML captures. Supply the final product URL after redirec
     python3 -m backend.diagnostics --database var/brickwatch.sqlite3
 
 Discovery emits distinct official product URLs found in the supplied regional category or theme page. Register candidates only after exact identity and product-type verification. Diagnostics reads the local database and reports registry size, Bulgarian evidence, source observation times, eligible sets and each listing's first exclusion reason. Scheduled intake and market-wide coverage remain open.
+
+### Standalone migration
+
+See [STANDALONE.md](STANDALONE.md) for the local catalogue, test scope and private Windows database import. Backend requests remain compatible during Phase 1.

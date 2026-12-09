@@ -44,17 +44,26 @@ export function Home(){
     {highlighted.map(m=><DealRow key={m.id} m={m}/>)}
     {!review&&!active.length&&<Label>{issue?tr('Catalogue unavailable','Каталогът е недостъпен'):tr('No verified offers available','Няма потвърдени оферти')}</Label>}</>;
 }
+function OfflineNotice(){
+  const {p,tr,offline,lastSync,review}=useShop();
+  if(review||!offline)return null;
+  const cached=lastSync?new Intl.DateTimeFormat(tr('en-GB','bg-BG'),{dateStyle:'medium',timeStyle:'short'}).format(lastSync):null;
+  return <Label size={12} color={p.muted} style={{marginBottom:8}}>
+    {tr('Saved catalogue · live prices unavailable','Запазен каталог · няма текущи цени')}
+    {cached?' · '+tr('Last sync','Последно обновяване')+' '+cached:''}
+  </Label>;
+}
 export function Browse(){
-  const {p,tr,active}=useShop(),{width}=useWindowDimensions();
+  const {p,tr,browsable}=useShop(),{width}=useWindowDimensions();
   const [query,setQuery]=useState(''),[theme,setTheme]=useState('All'),[filter,showFilter]=useState(false),[sort,changeSort]=useState(false);
   const [cap,setCap]=useState('');
-  const items=active.filter(m=>!cap||m.price<=Number(cap.replace(',','.'))).filter(m=>(theme==='All'||m.theme===theme)&&(m.name+' '+m.id).toLowerCase().includes(query.trim().toLowerCase()));
-  if(sort)items.sort((a,b)=>a.price-b.price);
-  return <><Heading>{tr('Browse','Каталог')}</Heading><SearchField value={query} onChange={setQuery}/>
+  const items=browsable.filter(m=>!cap||m.price!==null&&m.price<=Number(cap.replace(',','.'))).filter(m=>(theme==='All'||m.theme===theme)&&(m.name+' '+m.id).toLowerCase().includes(query.trim().toLowerCase()));
+  if(sort)items.sort((a,b)=>(a.price??Infinity)-(b.price??Infinity));
+  return <><Heading>{tr('Browse','Каталог')}</Heading><OfflineNotice/><SearchField value={query} onChange={setQuery}/>
     <View style={{...spread,marginVertical:6}}><Tap label="Filter" onPress={()=>showFilter(!filter)} style={{...row,gap:7}}><SlidersHorizontal color={p.ink} size={17}/><Label weight="600" size={14}>{theme==='All'?tr('All themes','Всички теми'):theme}</Label></Tap>
     <Tap label="Sort" onPress={()=>changeSort(!sort)}><Label size={14} color={p.accent}>{sort?tr('Lowest price ↑','Най-ниска цена ↑'):tr('Sort by price','Подреди по цена')}</Label></Tap></View>
     {filter&&<TextInput accessibilityLabel="Maximum price" placeholder={tr('Maximum price (€)','Максимална цена (€)')} placeholderTextColor={p.muted} keyboardType="decimal-pad" value={cap} onChangeText={v=>{if(/^\d*(?:[.,]\d{0,2})?$/.test(v))setCap(v);}} style={{padding:12,color:p.ink,backgroundColor:p.soft}}/>}
-    {filter&&<View style={{...row,flexWrap:'wrap',gap:6}}>{['All',...new Set(active.map(m=>m.theme))].map(t=><Tap key={t} label={t} onPress={()=>{setTheme(t);showFilter(false);}} style={{paddingHorizontal:10,backgroundColor:p.soft}}><Label>{t==='All'?tr('All','Всички'):t}</Label></Tap>)}</View>}
+    {filter&&<View style={{...row,flexWrap:'wrap',gap:6}}>{['All',...new Set(browsable.map(m=>m.theme))].map(t=><Tap key={t} label={t} onPress={()=>{setTheme(t);showFilter(false);}} style={{paddingHorizontal:10,backgroundColor:p.soft}}><Label>{t==='All'?tr('All','Всички'):t}</Label></Tap>)}</View>}
     <View style={{flexDirection:'row',flexWrap:'wrap',gap:12,rowGap:22}}>{items.map(m=><ProductCard key={m.id} product={m} width={(width-49)/2} height={137}/>)}</View>
     {!items.length&&<Label>{tr('No matching sets','Няма съвпадения')}</Label>}</>;
 }
@@ -65,7 +74,7 @@ export function Deals(){
   const quality=m=>m.discount*Math.min(1,m.history.length/10)*Math.min(1,m.offers.length/3);
   const compare=[(a,b)=>b.discount-a.discount,(a,b)=>b.savings-a.savings,(a,b)=>a.price-b.price,(a,b)=>quality(b)-quality(a)];
   const ranked=[...active].filter(m=>m.savings>0).sort(compare[sort]);
-  return <><Heading>{tr('Deals','Оферти')}</Heading><Tap label="Deal sort" onPress={()=>setOptions(!options)}><Label color={p.accent}>{tr('Sort','Подреди')} · {labels[sort]} ▾</Label></Tap>
+  return <><Heading>{tr('Deals','Оферти')}</Heading><OfflineNotice/><Tap label="Deal sort" onPress={()=>setOptions(!options)}><Label color={p.accent}>{tr('Sort','Подреди')} · {labels[sort]} ▾</Label></Tap>
     {options&&labels.map((label,i)=><Tap key={label} label={label} onPress={()=>{setSort(i);setOptions(false);}}><Label>{label}</Label></Tap>)}
     {ranked.map(m=><Tap key={m.id} label={m.name} onPress={()=>open(m)} style={{borderBottomWidth:1,borderColor:p.line,paddingVertical:16,gap:9}}>
       <View style={{...row,gap:12}}><ImagePlate product={m} height={89} style={{width:98}}/><View style={{flex:1,gap:5}}>
@@ -118,6 +127,14 @@ export function Details({m,back}){
       {(o.url || (review&&o.store==='Ozone.bg'&&links[m.id]))&&<Tap label="Retailer page" onPress={()=>Linking.openURL(o.url||links[m.id])} style={{...row,alignSelf:'flex-start',gap:3}}><Label size={13} color={p.accent}>{tr('Open listing','Към магазина')}</Label><ArrowUpRight size={14} color={p.accent}/></Tap>}</View>)}
 
     <Heading right={<Tap label="History range" onPress={()=>{setWeek(!week);inspect(null);}}><Label size={13} color={p.accent}>{week?tr('7 days','7 дни'):tr('30 days','30 дни')} ▾</Label></Tap>}>{tr('Price history','История на цената')}</Heading>
-    {history.length>1?<><View style={spread}><Label color={p.muted} size={12}>{money(history[0])}</Label><Label size={12} color={p.down}>{money(m.price)}</Label></View><Tap label="Inspect observations" onPress={e=>{const x=e.nativeEvent.locationX;inspect(Number.isFinite(x)?Math.max(0,Math.min(history.length-1,Math.round(x/(width-40)*(history.length-1)))):((observation??-1)+1)%history.length);}}><Spark large values={history} width={width-40} height={64}/></Tap>{observation!==null&&<Label size={13}>{review?new Date(Date.UTC(2026,11,7)-(history.length-1-observation)*3*86400000).toISOString().slice(0,10):chartDays[observation]} · {money(history[observation])}</Label>}<View style={spread}><Label color={p.muted} size={12}>{review?(week?'01.12':'07.11'):chartDays[0]}</Label><Label size={12} color={p.muted}>{review?'07.12':chartDays.at(-1)}</Label></View></>:<Label>{tr('More observations needed','Нужни са още наблюдения')}</Label>}</>:<Label>{review||m.status==='retired'?tr('Retired · no current offers','Спрян · няма текущи оферти'):tr('No verified offer','Няма потвърдена оферта')}</Label>}
+    {history.length>1?<><View style={spread}><Label color={p.muted} size={12}>{money(history[0])}</Label><Label size={12} color={p.down}>{money(m.price)}</Label></View><Tap label="Inspect observations" onPress={e=>{const x=e.nativeEvent.locationX;inspect(Number.isFinite(x)?Math.max(0,Math.min(history.length-1,Math.round(x/(width-40)*(history.length-1)))):((observation??-1)+1)%history.length);}}><Spark large values={history} width={width-40} height={64}/></Tap>{observation!==null&&<Label size={13}>{review?new Date(Date.UTC(2026,11,7)-(history.length-1-observation)*3*86400000).toISOString().slice(0,10):chartDays[observation]} · {money(history[observation])}</Label>}<View style={spread}><Label color={p.muted} size={12}>{review?(week?'01.12':'07.11'):chartDays[0]}</Label><Label size={12} color={p.muted}>{review?'07.12':chartDays.at(-1)}</Label></View></>:<Label>{tr('More observations needed','Нужни са още наблюдения')}</Label>}</>:<>
+      <Label>{review||m.status==='retired'?tr('Retired · no current offers','Спрян · няма текущи оферти'):tr('No verified offer','Няма потвърдена оферта')}</Label>
+      {m.lastKnownPrice!=null&&<Label color={p.muted} size={13}>{tr('Last known price','Последна известна цена')} {money(m.lastKnownPrice)} · {new Intl.DateTimeFormat(tr('en-GB','bg-BG'),{dateStyle:'medium',timeStyle:'short'}).format(m.lastChecked*1000)}</Label>}
+      {history.length>0&&<><Heading>{tr('Price history','История на цената')}</Heading>
+        <Spark large values={history} width={width-40} height={64}/>
+        {history.slice(-7).map((price,i)=><Label key={chartDays.slice(-7)[i]} size={13}>{chartDays.slice(-7)[i]} · {money(price)}</Label>)}
+      </>}
+      <Tap label="Set target" onPress={()=>edit(m)}><Label size={14} color={p.accent}>{tr('Set target','Целева цена')}</Label></Tap>
+    </>}
     <Label size={11} color={p.muted} style={{marginTop:20}}>{tr('Product photography','Продуктови фотографии')} © the LEGO Group</Label></>;
 }

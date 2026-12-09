@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import {Platform} from 'react-native';
+import {getCatalogue} from '../../local/store';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const KEY='brickwatch.wishlist.v1';
@@ -31,7 +32,10 @@ export function useWishlist(review){
     async function read(){
       let stored=empty;
       try{
-        const value=JSON.parse(await AsyncStorage.getItem(KEY));
+        const repo=await getCatalogue().catch(()=>null);
+        const legacy=JSON.parse(await AsyncStorage.getItem(KEY));
+        const local=await repo?.get('wishlist').catch(()=>null);
+        const value=(local?.revision??-1)>=(legacy?.revision??-1)?local:legacy;
         if(value?.entries && Number.isSafeInteger(value.revision))stored=value;
       }catch{ /* A new or unreadable local store starts empty. */ }
       if(!mounted)return;
@@ -45,7 +49,12 @@ export function useWishlist(review){
 
   useEffect(()=>{
     if(!ready || review)return;
-    writes.current=writes.current.catch(()=>{}).then(()=>AsyncStorage.setItem(KEY,JSON.stringify(data)));
+    writes.current=writes.current.catch(()=>{}).then(async()=>{
+      await Promise.allSettled([
+        AsyncStorage.setItem(KEY,JSON.stringify(data)),
+        getCatalogue().then(repo=>repo.set('wishlist',data)),
+      ]);
+    });
     writes.current.catch(()=>{});
   },[data,ready,review]);
 
@@ -75,5 +84,9 @@ export function useWishlist(review){
     if(!ready){pending.current.push(change);return;}
     setData(previous=>({revision:previous.revision+1,entries:change(previous.entries)}));
   }
-  return [data.entries,update];
+  function restore(value){
+    setData(current=>({revision:Math.max(current.revision,value.revision)+1,
+      entries:{...value.entries,...current.entries}}));
+  }
+  return [data.entries,update,restore];
 }

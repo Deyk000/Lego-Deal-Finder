@@ -51,3 +51,7 @@ All 647 COMSED candidates received a first attempt. In the 60-minute benchmark C
 Added Android still-image barcode recognition alongside local OCR, a separate device-enrolled Expo test path, and an EAS internal APK build profile. Added private hosting service and backup examples. Home now uses verified deals, dated releases, and locally stored wishlist/view signals.
 
 Measured a full live retailer window, verified that all 647 COMSED candidates had a first pass, and added rotating public Bricks theme pages. Runtime snapshot restored with 2,619 observations. APK output was blocked by Gradle plugin resolution and an incomplete SDK. The private HTTPS deployment and EAS paths are documented.
+
+## 2026-12-09
+
+Standalone Phase 1 branched from confirmed GitHub main at 0da3dea. Added versioned Expo SQLite with local matching, offline catalogue and history, wishlist/settings persistence and checksum-validated portable backups. The Python API remains compatible. SQLite and paused-API Web regression checks passed. No native device verification or Windows private snapshot import was performed.
