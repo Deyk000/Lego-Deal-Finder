@@ -59,3 +59,22 @@ test('legacy malformed collection status is interrupted and new cumulative progr
   await activity.start([]);
   assert.deepEqual(activity.current(),{state:'failed',qualified:1,processed:1,failed:0,withheld:0,pending:2,incomplete:true});
 });
+
+test('official thumbnails are bounded and queue prioritizes the remaining visible consumers',async()=>{
+  const {officialThumbnail,photoQueue}=await import('../mobile/local/photoPolicy.mjs');
+  const url=officialThumbnail('https://www.lego.com/cdn/cs/set/assets/abc/10281.png?width=2400');
+  assert.equal(new URL(url).searchParams.get('width'),'480');
+  assert.equal(officialThumbnail('https://elsewhere.test/10281.png'),null);
+  const load=photoQueue(1);
+  let done;
+  const first=load('same',()=>new Promise(resolve=>{done=resolve;}));
+  const duplicate=load('same',()=>assert.fail('duplicate download'));
+  const hidden=load('gone',()=>assert.fail('hidden download'));
+  hidden.release();
+  const visible=load('visible',()=> 'thumbnail');
+  assert.equal(await hidden.promise,null);
+  done('shared thumbnail');
+  assert.equal(await first.promise,'shared thumbnail');
+  assert.equal(await duplicate.promise,'shared thumbnail');
+  assert.equal(await visible.promise,'thumbnail');
+});

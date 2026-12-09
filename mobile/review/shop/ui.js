@@ -1,8 +1,9 @@
 import {useLocalPhoto} from '../../local/photo';
-import React,{createContext,useContext} from 'react';
+import React,{createContext,useContext,useState} from 'react';
 import {Image,Pressable,Text,View} from 'react-native';
 import Svg,{Path,Polyline} from 'react-native-svg';
-import {Heart} from 'lucide-react-native';
+import {PhotoViewport} from './photoViewport';
+import {Heart,ImageOff} from 'lucide-react-native';
 export const ShopContext=createContext(null);
 export const useShop=()=>useContext(ShopContext);
 export const row={flexDirection:'row',alignItems:'center'};
@@ -20,11 +21,16 @@ export function IconButton({icon:Icon,label,onPress,color,style,fill}){
   const {p}=useShop();
   return <Tap label={label} onPress={onPress} style={[{alignItems:'center'},style]}><Icon size={20} strokeWidth={1.75} color={color||p.ink} fill={fill||'none'}/></Tap>;
 }
-export function ImagePlate({product,index=0,height=150,style}){
-  const {offline}=useShop();
-  const source=useLocalPhoto(product.photos[index],offline);
+export function ImagePlate({product,index=0,height=150,style,near=true}){
+  const {photoOffline,p}=useShop();
+  const {visible}=useContext(PhotoViewport);
+  const source=useLocalPhoto(product.photos[index],photoOffline,visible&&near);
+  const [failed,setFailed]=useState(null);
+  const sourceKey=source?.uri??source;
   return <View style={[{height,backgroundColor:'#fff',borderRadius:9,padding:8,justifyContent:'center'},style]}>
-    <Image source={source} accessibilityLabel={product.name} resizeMode="contain" style={{width:'100%',height:'100%'}}/>
+    {source&&failed!==sourceKey
+      ? <Image source={source} accessibilityLabel={product.name} resizeMode="contain" onError={()=>setFailed(sourceKey)} style={{width:'100%',height:'100%'}}/>
+      : <View style={{alignItems:'center'}}><ImageOff size={20} color={p.line} accessibilityElementsHidden /></View>}
   </View>;
 }
 export function Save({product,overlay=false}){
@@ -33,10 +39,17 @@ export function Save({product,overlay=false}){
 }
 export function Money({amount,size=20}){const {money}=useShop();return <Label size={size} weight="700">{money(amount)}</Label>;}
 export function Discount({value}){const {p}=useShop();return value>0?<Label size={12} weight="700" color={p.down} style={{backgroundColor:p.good,paddingHorizontal:5,paddingVertical:2,borderRadius:4}}>−{value}%</Label>:null;}
-export function ProductCard({product,width,height=140,selected}){
+export function ProductCard({product,width,height=140,selected,gridTop}){
   const {open,tr,p,money}=useShop();
-  return <View style={{width,gap:6}}>
-    <View><Tap label={product.name} selected={selected} onPress={()=>open(product)}><ImagePlate product={product} height={height} style={{padding:13,paddingTop:25,borderWidth:selected?1:0,borderColor:p.accent}}/></Tap><Save product={product} overlay/></View>
+  const viewport=useContext(PhotoViewport);
+  const [position,setPosition]=useState(null);
+  const near=gridTop===undefined || (position&&gridTop!==null&&
+    gridTop+position.y+position.height>=viewport.top-180&&gridTop+position.y<=viewport.top+viewport.height+250);
+  return <View onLayout={gridTop===undefined?undefined:event=>{
+    const {y,height}=event.nativeEvent.layout;
+    setPosition(current=>current?.y===y&&current.height===height?current:{y,height});
+  }} style={{width,gap:6}}>
+    <View><Tap label={product.name} selected={selected} onPress={()=>open(product)}><ImagePlate product={product} near={near} height={height} style={{padding:13,paddingTop:25,borderWidth:selected?1:0,borderColor:p.accent}}/></Tap><Save product={product} overlay/></View>
     <Tap label={'#'+product.id} onPress={()=>open(product)} style={{justifyContent:'flex-start',gap:4}}>
       <Label size={12} color={p.muted}>{product.theme}</Label><Label size={16} weight="600" lines={2}>{product.name}</Label>
       <View style={{...row,gap:6,flexWrap:'wrap'}}>{product.price!==null?<Money amount={product.price} size={19}/>:<Label size={12} color={p.muted}>{product.lastKnownPrice!=null

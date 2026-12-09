@@ -4,7 +4,7 @@ Read this file first when resuming Brickwatch. Update it after each checkpoint. 
 
 ## Checkpoints and architecture
 
-- Repository `Deyk000/Lego-Deal-Finder`, branch `feature/standalone-local-first`. Phase 3 was backed up at `efbf88398bbbe24b39e7fe07496f2424a9051a49` (`standalone-phase3-adaptive`). Use `standalone-native-fixes-core` for the first native-fix checkpoint.
+- Repository `Deyk000/Lego-Deal-Finder`, branch `feature/standalone-local-first`. Phase 3 was backed up at `efbf88398bbbe24b39e7fe07496f2424a9051a49` (`standalone-phase3-adaptive`). The first native-fix checkpoint is `bc69074fd527d6f1b271b97b54dd2b3de84475bc` (`standalone-native-fixes-core`). Use `standalone-native-fixes` for the follow-up checkpoint.
 - Expo/React Native with SQLite v3 on Android and AsyncStorage on Web. The Python API is optional on Android. Direct COMSED, Ozone.bg and Bricks.bg checks use persistent queues, strict identity and lifecycle proof, and a one-hour maximum positive offer lifetime. Imported prices are historical.
 - Keep the approved Home, Browse, Scan, Deals and Wishlist, English and Bulgarian, light and dark, Fold5 adaptive layouts, offline browsing, target prices, scanner, and private portable backup. Phase 1 delivered local storage, Phase 2 direct retailer checks, and Phase 3 adaptive layouts and continuity.
 - BravoStore requires authorized Shopify access. Pazaruvaj.bg authorization is unresolved. Both integration requirements remain open.
@@ -16,12 +16,14 @@ The installed APK upgraded and launched. Wishlist and the €50 Bonsai Tree targ
 ## Bugs and next work
 
 - BW-003 and BW-002 are addressed in the core checkpoint. Browse retains eligible saved identities across connectivity changes. Settings reports validated per-run counts and distinguishes interrupted checks. Physical-device retest is pending.
-- BW-005 image delivery, BW-001 possible preference migration and BW-004 initial collection coverage are follow-ups. Preserve queue continuation and strict eligibility; defer major collection changes to Phase 4.
+- BW-005: the 18-set export has 17 approved photo URLs. Visible Browse rows get bounded thumbnails, the native app reuses its legacy image cache and saves new photographs in a persistent 96 MiB cache, and unavailable sources have a placeholder. One sample official JPEG returned HTTP 200 at 30,733 bytes. Native cache acceptance is still open.
+- BW-001: the possible upgrade reset could not be reproduced here. No older persisted key was identified in the tracked app. The loader preserves choices made during startup and avoids writing defaults solely because it mounted.
+- BW-004: the manual pass still checks up to three jobs per retailer. Automated tests verify that rate-limited retries and unprocessed jobs stay pending. Repeat manual checks to resume. Keep broader coverage and tuning for Phase 4.
 - Next milestone after the bug fixes is Phase 4 automatic foreground refresh. Background jobs and local notifications follow separately.
 
 ## Tests and recovery
 
-The owner independently passed 25 Python and 23 JavaScript tests on Windows for Phase 3. Run `python -m unittest discover -s tests -q`, `node --test tests/*.test.mjs` and `python scripts/check_continuity.py`. Web and Android Metro exports validate the bundles. Retest the native fixes in an installed APK separately.
+The owner independently passed 25 Python and 23 JavaScript tests on Windows for Phase 3. Run `python -m unittest discover -s tests -q`, `node --test tests/*.test.mjs` and `python scripts/check_continuity.py`. Web and Android Metro exports validate the bundles. This checkpoint passed 25 Python and 27 JavaScript tests, the continuity check, Web and Android Metro exports, and a Chromium import test using the genuine snapshot mixed with one live offer. The test switched the API off and back on and confirmed the historical sets remained searchable with zero live purchase actions. Retest the native fixes in an installed APK separately.
 
 The larger private Windows backup has 333 LEGO identities, 363 listings, 3,093 historical observations and 421 lifecycle records. It remains on the other PC and has not been imported. Preserve private databases, tokens and credentials separately. `STANDALONE.md` documents sanitized export and import.
 

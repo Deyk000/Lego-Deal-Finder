@@ -35,3 +35,5 @@ Standalone retailer continuation from 075c95a. Android Settings now starts the C
 Phase 3 adaptive checkpoint from 1f2a9ed. The cover layout, unfolded two-pane Browse, short landscape scanner and local activity state passed Web QA. Native JS export passed. Installed Android acceptance is still open. See STANDALONE.md for the matrix and verified recovery commands. Next action: add due-only automatic foreground refresh through the existing SQLite retailer queues while keeping manual collection and source freshness unchanged.
 
 Native fixes core: BW-003 catalogue visibility and BW-002 collection metrics. See PROJECT_STATE.md for owner-reported Android findings and recovery. Next action after verifying the core bundle: review image caching, upgrade preferences and bounded manual queue coverage.
+
+Native follow-up checkpoint: BW-005 visible thumbnail downloads and persistent cache, BW-001 guarded preference hydration, and BW-004 pending queue reporting. Read PROJECT_STATE.md first. Next action after installed-device retest is Phase 4 automatic foreground refresh.

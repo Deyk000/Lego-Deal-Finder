@@ -141,3 +141,5 @@ Standalone retailer continuation — Verified in Node for bounded COMSED, Ozone 
 Phase 3 adaptive interface — Verified in Chromium for compact and unfolded grids, two-pane Browse, navigation and editing state. Collection remount and process-interruption behavior covered by unit tests. Physical Android acceptance remains open. Next: automatic foreground refresh.
 
 Native fixes core — Verified by regression tests for mixed historical/live catalogue and collection progress. Physical retest pending.
+
+Native fixes follow-up — Verified by JS/Chromium for thumbnail queue, mixed catalogue visibility, preference retention and bounded reporting. Actual Android image and upgrade acceptance remain open.

@@ -87,15 +87,19 @@ function Shop(){
     const current=liveProducts(found.live,Date.now());
     return [...new Map([...cached,...current].map(m=>[m.id,m])).values()];
   }
+  const appearanceChanges=useRef(new Set());
   const [appearanceLoaded,setAppearanceLoaded]=useState(false),[backupResult,setBackupResult]=useState('');
+  const changeTheme=()=>{appearanceChanges.current.add('night');theme(!night);};
+  const changeLanguage=()=>{appearanceChanges.current.add('bg');language(!bg);};
   useEffect(()=>{
     if(review)return;
     getCatalogue().then(repo=>repo.get('appearance')).then(prefs=>{
-      if(prefs){theme(prefs.night===true);language(prefs.bg===true);}
+      if(prefs&&!appearanceChanges.current.has('night'))theme(prefs.night===true);
+      if(prefs&&!appearanceChanges.current.has('bg'))language(prefs.bg===true);
     }).catch(()=>{}).finally(()=>setAppearanceLoaded(true));
   },[]);
   useEffect(()=>{
-    if(!review&&appearanceLoaded)getCatalogue().then(repo=>repo.set('appearance',{night,bg})).catch(()=>{});
+    if(!review&&appearanceLoaded&&appearanceChanges.current.size)getCatalogue().then(repo=>repo.set('appearance',{night,bg})).catch(()=>{});
   },[night,bg,appearanceLoaded]);
   async function changeBackup(importing){
     setBackupResult('');
@@ -162,7 +166,7 @@ function Shop(){
     if(review){setTargets(old=>({...old,[target.id]:Number(normalized)}));setSaved(old=>old.includes(target.id)?old:[...old,target.id]);}
     else updateWishlist(entries=>({...entries,[target.id]:{...entries[target.id],product:snapshot(target),target:Number(normalized)}}));
     setPanel('');};
-  return <ShopContext.Provider value={{p,tr,money,go,session,updateSession:update,layout:splitBrowse?{...layout,detailSplit:false}:layout,browseLayout,open,saved,toggle,targets,alerts,toggleAlert,edit,active,byId,products,review,issue,recognize,interests,browsable,lastSync:local.lastSync,refresh:local.refresh,offline:local.state!=='online'}}>
+  return <ShopContext.Provider value={{p,tr,money,go,session,updateSession:update,layout:splitBrowse?{...layout,detailSplit:false}:layout,browseLayout,open,saved,toggle,targets,alerts,toggleAlert,edit,active,byId,products,review,issue,recognize,interests,browsable,lastSync:local.lastSync,refresh:local.refresh,offline:local.state!=='online',photoOffline:!local.connected}}>
     <SafeAreaView style={{flex:1,backgroundColor:p.bg}}><StatusBar barStyle={night?'light-content':'dark-content'}/>
     {!scan&&<View style={{...content,...spread,paddingHorizontal:layout.medium?layout.gutter:14,minHeight:52}}>
       <View style={{...row,gap:7}}><View style={{backgroundColor:p.active,padding:5,borderRadius:6}}><Box size={18} strokeWidth={2} color={p.bg}/></View><Label size={21} weight="700">Brickwatch</Label></View>
@@ -189,7 +193,7 @@ function Shop(){
       <View accessibilityViewIsModal testID="shop-panel" style={{width:'100%',maxWidth:layout.panelWidth,maxHeight:'100%',flexShrink:1,backgroundColor:p.panel,borderRadius:layout.medium?15:0,borderTopLeftRadius:15,borderTopRightRadius:15}}>
       <ScrollView keyboardShouldPersistTaps="handled" bounces={false} contentContainerStyle={{padding:20,gap:8}}>
       <View style={spread}><Label size={20} weight="700">{panel==='settings'?tr('Settings','Настройки'):panel==='target'?tr('Target price','Целева цена'):tr('Notifications','Известия')}</Label><IconButton label="Close panel" icon={X} onPress={()=>setPanel('')}/></View>
-      {panel==='settings'?<><Tap label="Theme" onPress={()=>theme(!night)}><Label>{tr('Appearance','Тема')}　{night?tr('Dark','Тъмна'):tr('Light','Светла')}</Label></Tap><Tap label="Language" onPress={()=>language(!bg)}><Label>{tr('Language','Език')}　{bg?'Български':'English'}</Label></Tap>{!review&&<>
+      {panel==='settings'?<><Tap label="Theme" onPress={changeTheme}><Label>{tr('Appearance','Тема')}　{night?tr('Dark','Тъмна'):tr('Light','Светла')}</Label></Tap><Tap label="Language" onPress={changeLanguage}><Label>{tr('Language','Език')}　{bg?'Български':'English'}</Label></Tap>{!review&&<>
         <Tap label="Refresh catalogue" onPress={local.refresh}><Label>{tr('Refresh catalogue','Обнови каталога')}</Label></Tap>
         {local.directCollectionSupported&&<>
           <Tap label="Check Bulgarian stores" onPress={()=>local.collect(saved)}><Label>{tr('Check Bulgarian stores','Провери българските магазини')}</Label></Tap>

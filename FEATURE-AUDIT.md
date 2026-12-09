@@ -35,3 +35,5 @@ Native SQLite persistence, portable migration, offline catalogue and local match
 Standalone direct collection: Android Settings entry and SQLite v3 implemented. Installed native execution is unverified. Node live COMSED, Ozone and Bricks.bg checks, three-retailer synthetic tests, web API/offline flow and Android Metro export exercised the respective paths independently. BravoStore and Pazaruvaj authorized access remain unresolved.
 
 Adaptive window support: verified in Chromium at 280–1024 logical pixels, with cover-size and unfolded layouts, viewport transitions, state restoration and short-height scanner and Settings flows. Android JS export succeeded. Physical fold posture, camera continuity and keyboard insets await installed-device testing.
+
+Owner Android smoke test and remaining native acceptance are recorded in PROJECT_STATE.md. The new mixed catalogue, counter, thumbnail and hydration fixes were tested in code and Web flows. The installed build has not yet been retested with this checkpoint.

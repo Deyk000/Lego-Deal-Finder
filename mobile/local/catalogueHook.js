@@ -88,15 +88,16 @@ export function useLocalCatalogue(review){
     };
     const network=Platform.OS==='web'?null:addNetworkStateListener(updateNetwork);
     if(network)getNetworkStateAsync().then(next=>{if(alive())updateNetwork(next);}).catch(()=>{});
+    const online=()=>{setConnected(true);void refresh();};
     if(Platform.OS==='web'){
       globalThis.addEventListener?.('offline',offline);
-      globalThis.addEventListener?.('online',refresh);
+      globalThis.addEventListener?.('online',online);
     }
     const timerTick=setInterval(()=>tick(Date.now()),1000);
     return ()=>{
       controller.abort();request?.abort();clearTimeout(timer);clearInterval(timerTick);event.remove();network?.remove();
       globalThis.removeEventListener?.('offline',offline);
-      globalThis.removeEventListener?.('online',refresh);
+      globalThis.removeEventListener?.('online',online);
     };
   },[review]);
   async function recognize(numbers,barcodes,signal){
@@ -136,6 +137,6 @@ export function useLocalCatalogue(review){
   },[collection,review]);
   const collect=wishlist=>{if(directCollectionSupported)void activity.start(wishlist);};
   const hasDirect=connected&&live.some(row=>row.offers.length)&&direct.length>0;
-  return {cached,live,clock,state:hasDirect?'online':state,lastSync,recognize,collection,collect,directCollectionSupported,
+  return {cached,live,clock,connected,state:hasDirect?'online':state,lastSync,recognize,collection,collect,directCollectionSupported,
     refresh:()=>refreshRef.current(),setCached};
 }
